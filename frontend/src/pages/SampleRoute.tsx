@@ -1,0 +1,39 @@
+import type { ComponentType } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { PageHeader } from '@/components/layout/PageHeader.tsx'
+import { AnalyticsPage, ForecastingPage, InventoryPage, PurchasesPage, RecipesPage, ReportsPage, SettingsPage, SuppliersPage } from '@/pages/SamplePages.tsx'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
+import { MenuPage } from '@/pages/MenuPage.tsx'
+import { OrdersPage } from '@/pages/OrdersPage.tsx'
+import { PosPage } from '@/pages/PosPage.tsx'
+
+const pages: Record<string, ComponentType> = {
+  pos: PosPage,
+  orders: OrdersPage,
+  menu: MenuPage,
+  inventory: InventoryPage,
+  recipes: RecipesPage,
+  suppliers: SuppliersPage,
+  purchases: PurchasesPage,
+  forecasting: ForecastingPage,
+  analytics: AnalyticsPage,
+  reports: ReportsPage,
+  settings: SettingsPage,
+}
+
+export function SampleRoute() {
+  const { moduleId } = useParams()
+  const Page = moduleId ? pages[moduleId] : undefined
+  if (!Page) return <NotFound />
+  return <Page />
+}
+
+function NotFound() {
+  useDocumentTitle('Not found')
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Page not found" description="That address is not part of CaféIQ." />
+      <Link to="/" className="text-sm font-medium underline decoration-line underline-offset-2">Back to overview</Link>
+    </div>
+  )
+}

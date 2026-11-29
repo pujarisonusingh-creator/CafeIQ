@@ -1,0 +1,53 @@
+/**
+ * Snapshot from inspecting C:\CafeIQ\sales_data.csv on 29 Nov 2026.
+ * The file is not loaded by the dashboard. Phase 6 will parse it with Pandas.
+ */
+export const datasetInspection = {
+  file: 'sales_data.csv',
+  location: 'Repository root',
+  inspectedOn: '29 Nov 2026',
+  rows: 76000,
+  columns: 16,
+  missingValues: 0,
+  duplicateRows: 0,
+  dateMin: '2022-01-01',
+  dateMax: '2024-01-30',
+  distinctDates: 760,
+  rowsPerDate: 100,
+  stores: ['S001', 'S002', 'S003', 'S004', 'S005'],
+  products: 20,
+  categories: [
+    { name: 'Groceries', rows: 30400 },
+    { name: 'Furniture', rows: 13680 },
+    { name: 'Clothing', rows: 12160 },
+    { name: 'Toys', rows: 10640 },
+    { name: 'Electronics', rows: 9120 },
+  ],
+  regions: ['North', 'South', 'East', 'West'],
+  fields: [
+    { name: 'Date', kind: 'Date string', role: 'Date' },
+    { name: 'Store ID', kind: 'Text', role: 'Store' },
+    { name: 'Product ID', kind: 'Text', role: 'Product' },
+    { name: 'Category', kind: 'Text', role: 'Category' },
+    { name: 'Region', kind: 'Text', role: 'Region' },
+    { name: 'Inventory Level', kind: 'Integer', role: 'Stock snapshot' },
+    { name: 'Units Sold', kind: 'Integer', role: 'Quantity' },
+    { name: 'Units Ordered', kind: 'Integer', role: 'Purchase quantity' },
+    { name: 'Price', kind: 'Decimal', role: 'Unit price' },
+    { name: 'Discount', kind: 'Integer percent', role: 'Discount' },
+    { name: 'Weather Condition', kind: 'Text', role: 'External factor' },
+    { name: 'Promotion', kind: '0 or 1', role: 'Promotion flag' },
+    { name: 'Competitor Pricing', kind: 'Decimal', role: 'External factor' },
+    { name: 'Seasonality', kind: 'Text', role: 'Season' },
+    { name: 'Epidemic', kind: '0 or 1', role: 'External factor' },
+    { name: 'Demand', kind: 'Integer', role: 'Demand target' },
+  ],
+  notes: [
+    'There is no revenue column. Revenue can be derived later from Units Sold, Price, and Discount.',
+    'Demand is a separate column from Units Sold. They are not interchangeable.',
+    'Categories are retail departments, not café menu groups.',
+    'Product IDs run from P0001 to P0020. There are no drink or food names.',
+    'The file has five stores. A single café workspace will need an explicit store filter during import.',
+    'Zero missing values and zero duplicate rows were found in this inspection. Later uploads still need validation.',
+  ],
+} as const
