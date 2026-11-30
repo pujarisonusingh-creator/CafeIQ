@@ -163,6 +163,11 @@ Scaffold files removed after Vite created them: `src/App.css`, `src/assets/hero.
 
 ## Change history
 
+### 30 Nov 2026 — Render Docker build
+
+- Render failed with `open Dockerfile: no such file or directory` because the service builds with Docker and the repository had no Dockerfile.
+- Added a root `Dockerfile`, `deploy/nginx.conf.template`, and `deploy/start-nginx.sh`. The image builds the Vite app and serves it on `$PORT`.
+
 ### 29 Nov 2026 — Menu board, palette, and CSV-backed sections
 
 - Applied the palette: terracotta clay `#C4624A`, olive `#7D8F6F`, soft limestone `#F4F0E8`, deep clay `#4A2C2A`.
@@ -186,6 +191,12 @@ Scaffold files removed after Vite created them: `src/App.css`, `src/assets/hero.
 - Build and lint passed. Browser checks are listed in the Phase 1 report.
 
 No git commit was created.
+
+## Render
+
+The Render service is a Docker build, so the repository root includes a `Dockerfile`. It builds `frontend/` and serves the static app with nginx on Render’s `PORT` (default 10000). Client-side routes fall back to `index.html`.
+
+After this file is on `main`, trigger a manual deploy. The Docker context is the repository root, not `frontend/`. Vercel should keep its root directory set to `frontend`; it does not use this Dockerfile.
 
 ## Known issues
 
@@ -216,4 +227,4 @@ Phase 3, after that, is menu, POS, and orders. Phase 4 is ingredients, recipes, 
 
 ## Limitations
 
-This repository cannot yet register a user, save an order, change stock, import a CSV, or train a model. Deployment to Vercel, Render, and Firebase is not configured. Do not describe the app as production-ready.
+This repository cannot yet register a user, save an order, change stock, import a CSV, or train a model. Vercel can host the Vite app from `frontend/`. Render needs the root `Dockerfile`. Firebase is not configured. Do not describe the app as production-ready.
