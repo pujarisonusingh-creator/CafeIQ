@@ -1,39 +1,70 @@
 import { useMemo, useState } from 'react'
-import { ProjectionChart, RevenueChart } from '@/components/dashboard/Charts.tsx'
+import { OrdersChart, ProjectionChart, RevenueChart } from '@/components/dashboard/Charts.tsx'
 import { PageHeader } from '@/components/layout/PageHeader.tsx'
+import { Badge } from '@/components/ui/badge.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Input } from '@/components/ui/input.tsx'
-import { catalog, sampleRecipes } from '@/data/cafeCatalog.ts'
+import { useStock, type PoStatus } from '@/contexts/StockContext.tsx'
+import { cafe, recipesFor, windowOf } from '@/data/cafeDataset.ts'
 import { cafeProfile } from '@/data/cafeProfile.ts'
-import { datasetInspection } from '@/data/datasetInspection.ts'
-import { csvSample, salesWindow, type WindowKey } from '@/data/csvView.ts'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
-import { formatAmount, formatDay, formatNumber } from '@/lib/format.ts'
-import { api } from '@/services/api.ts'
+import { formatDay, formatInr, formatNumber } from '@/lib/format.ts'
+import { cn } from '@/lib/utils.ts'
 
 const swatches = [
-  { name: 'Terracotta clay', hex: '#C4624A' },
-  { name: 'Olive accent', hex: '#7D8F6F' },
-  { name: 'Soft limestone', hex: '#F4F0E8' },
-  { name: 'Deep clay', hex: '#4A2C2A' },
+  { name: 'Burnt sienna', hex: '#7C3224' },
+  { name: 'Deep terracotta', hex: '#9E472A' },
+  { name: 'Classic clay', hex: '#B6563B' },
+  { name: 'Canyon clay', hex: '#C57457' },
+  { name: 'Soft clay', hex: '#D78567' },
 ]
+
+const poFlow: PoStatus[] = ['Draft', 'Pending', 'Ordered', 'Partially Received', 'Received']
 
 export function InventoryPage() {
   useDocumentTitle('Inventory')
   const [query, setQuery] = useState('')
+  const { onHand, statusOf, movements } = useStock()
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    return csvSample.products.filter((product) => `${product.id} ${product.category}`.toLowerCase().includes(needle))
+    return cafe.stock.filter((row) => `${row.name} ${row.supplier}`.toLowerCase().includes(needle))
   }, [query])
 
   return (
     <div className="min-w-0 space-y-5">
-      <PageHeader title="Inventory" description="Closing Inventory Level from sales_data.csv. There is no reorder level, unit, or supplier column, so no stock status is assigned." />
-      <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search product or category" aria-label="Search inventory" />
-      <DataTable
-        columns={['Product', 'Category', 'Last level', 'Last date', 'Average level', 'Units sold', 'Units ordered']}
-        rows={rows.map((product) => [product.id, product.category, formatNumber(product.lastInventory), product.lastDate, product.avgInventory.toFixed(1), formatNumber(product.units), formatNumber(product.unitsOrdered)])}
-      />
+      <PageHeader title="Inventory" description="On-hand = opening stock − recipe use on completed orders − waste, plus receipts and settled tickets in this browser. The sample has no purchase history, so most ingredients finish below zero. That shortage is calculated, not a counted shelf." />
+      <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search ingredient or supplier" aria-label="Search inventory" />
+      <div className="overflow-x-auto rounded-lg border border-line bg-cream">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead className="text-[11px] uppercase tracking-[0.12em] text-muted">
+            <tr>
+              {['Ingredient', 'On hand', 'Opening', 'Used', 'Waste', 'Reorder', 'Cost', 'Supplier', 'Status'].map((column) => (
+                <th key={column} className="px-3 py-2 font-medium">{column}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const hand = onHand(row.name)
+              const status = statusOf(row.name)
+              return (
+                <tr key={row.name} className="border-t border-line">
+                  <td className="px-3 py-2">{row.name}</td>
+                  <td className="px-3 py-2 tabular-nums">{hand.toFixed(2)} {row.unit}</td>
+                  <td className="px-3 py-2 tabular-nums">{row.opening}</td>
+                  <td className="px-3 py-2 tabular-nums">{row.consumed.toFixed(2)}</td>
+                  <td className="px-3 py-2 tabular-nums">{row.waste.toFixed(2)}</td>
+                  <td className="px-3 py-2 tabular-nums">{row.reorder}</td>
+                  <td className="px-3 py-2 tabular-nums">{formatInr(row.unitCost)}</td>
+                  <td className="px-3 py-2">{row.supplier}</td>
+                  <td className="px-3 py-2"><Badge tone={status === 'Healthy' ? 'sage' : status === 'Out of stock' ? 'danger' : 'warning'}>{status}</Badge></td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-muted">Positive stock value at the file balance, before this browser’s receipts: {formatInr(cafe.positiveStockValue)}. Negative balances are not given a value. Session movements: {movements.length}.</p>
     </div>
   )
 }
@@ -42,22 +73,24 @@ export function RecipesPage() {
   useDocumentTitle('Recipes')
   return (
     <div className="min-w-0 space-y-5">
-      <PageHeader title="Recipes" description="Sample quantities for the café catalog. The CSV has no recipe columns. A café replaces these amounts before any stock deduction." />
+      <PageHeader title="Recipes" description="Quantities from recipes.csv. Settling a kitchen ticket deducts these amounts once. Extra Espresso Shot is marked recipe_tracked 0 in the menu file, but it still has a recipe row, so stock uses that row." />
       <div className="grid gap-3 lg:grid-cols-2">
-        {sampleRecipes.map((recipe) => {
-          const item = catalog.find((entry) => entry.id === recipe.itemId)
+        {cafe.menu.map((item) => {
+          const parts = recipesFor(item.id)
           return (
-            <article key={recipe.itemId} className="rounded-lg border border-line bg-cream p-4">
-              <h2 className="text-sm font-medium">{item?.name}</h2>
-              <p className="text-xs text-muted">{item?.category} · regular-size default</p>
-              <ul className="mt-3 space-y-1 text-sm">
-                {recipe.parts.map((part) => (
-                  <li key={part.name} className="flex justify-between gap-3">
-                    <span>{part.name}</span>
-                    <span className="tabular-nums text-muted">{part.qty} {part.unit}</span>
-                  </li>
-                ))}
-              </ul>
+            <article key={item.id} className="rounded-lg border border-line bg-cream p-4">
+              <h2 className="text-sm font-medium">{item.name}</h2>
+              <p className="text-xs text-muted">{item.category} · estimated cost {formatInr(item.estimatedCost)} · recipe cost {formatInr(cafe.products.find((product) => product.id === item.id)?.recipeCost ?? 0)}</p>
+              {parts.length === 0 ? <p className="mt-3 text-sm text-muted">No recipe row.</p> : (
+                <ul className="mt-3 space-y-1 text-sm">
+                  {parts.map((part) => (
+                    <li key={part.ingredient} className="flex justify-between gap-3">
+                      <span>{part.ingredient}</span>
+                      <span className="tabular-nums text-muted">{part.quantity} {part.unit}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </article>
           )
         })}
@@ -70,61 +103,105 @@ export function SuppliersPage() {
   useDocumentTitle('Suppliers')
   return (
     <div className="min-w-0 space-y-5">
-      <PageHeader title="Suppliers" description="sales_data.csv has stores and regions. It has no supplier name, email, phone, or address, so none are invented." />
-      <section className="grid gap-4 lg:grid-cols-2">
-        <GroupTable title="Stores" rows={csvSample.stores} />
-        <GroupTable title="Regions" rows={csvSample.regions} />
-      </section>
+      <PageHeader title="Suppliers" description="Names from suppliers.csv. Phone and email fields are demo placeholders in the file." />
+      <div className="grid gap-3 lg:grid-cols-2">
+        {cafe.suppliers.map((supplier) => {
+          const goods = cafe.stock.filter((row) => row.supplier === supplier.name)
+          return (
+            <article key={supplier.name} className="rounded-lg border border-line bg-cream p-4 text-sm">
+              <h2 className="font-medium">{supplier.name}</h2>
+              <p className="mt-1 text-xs text-muted">{supplier.contact} · {supplier.phone} · {supplier.email}</p>
+              <p className="mt-3">{goods.map((row) => row.name).join(', ') || 'No ingredient lists this supplier.'}</p>
+            </article>
+          )
+        })}
+      </div>
     </div>
   )
 }
 
 export function PurchasesPage() {
   useDocumentTitle('Purchases')
-  const rows = [...csvSample.products].sort((a, b) => b.unitsOrdered - a.unitsOrdered)
+  const { purchases, onHand, statusOf, createPurchase, setPurchaseStatus } = useStock()
+  const recommended = cafe.stock.filter((row) => statusOf(row.name) !== 'Healthy')
+
   return (
     <div className="min-w-0 space-y-5">
-      <PageHeader title="Purchases" description={`Units Ordered across the file: ${formatNumber(csvSample.totals.unitsOrdered)}. That column is not a purchase order, and the file has no purchase cost, so no purchase total is shown.`} />
-      <DataTable
-        columns={['Product', 'Category', 'Units ordered', 'Units sold']}
-        rows={rows.map((product) => [product.id, product.category, formatNumber(product.unitsOrdered), formatNumber(product.units)])}
-      />
+      <PageHeader title="Purchases" description="A recommendation appears when calculated stock is at or below the reorder level. Creating an order does not add stock. Stock changes only when the order is marked partially received or received, and reversing the status removes that receipt." />
+      <div className="space-y-3">
+        {recommended.map((row) => (
+          <article key={row.name} className="rounded-lg border border-line bg-cream p-4 text-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-medium">{row.name}</h2>
+                <p className="mt-1 text-muted">On hand {onHand(row.name).toFixed(2)} {row.unit}. Reorder level {row.reorder} {row.unit}. Used {row.consumed.toFixed(2)} from completed orders and {row.waste.toFixed(2)} from the waste log.</p>
+              </div>
+              <Button type="button" variant="primary" onClick={() => createPurchase(row.name)}>Create draft</Button>
+            </div>
+          </article>
+        ))}
+      </div>
+      {purchases.length === 0 ? <p className="text-sm text-muted">No purchase orders in this browser yet.</p> : (
+        <div className="space-y-3">
+          {purchases.map((order) => (
+            <article key={order.id} className="rounded-lg border border-line bg-cream p-4 text-sm">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-medium">{order.id} · {order.ingredient}</h2>
+                  <p className="mt-1 text-muted">{order.quantity} {order.unit} from {order.supplier}. Applied to stock: {order.applied.toFixed(2)}.</p>
+                  <p className="mt-1 text-xs text-muted">{order.reason}</p>
+                </div>
+                <Badge tone="warning">{order.status}</Badge>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {poFlow.map((status) => (
+                  <button key={status} type="button" aria-pressed={order.status === status} onClick={() => setPurchaseStatus(order.id, status)} className={cn('rounded-md border px-2 py-1 text-xs', order.status === status ? 'border-ink bg-ink text-cream' : 'border-line')}>
+                    {status}
+                  </button>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
 
 export function ForecastingPage() {
   useDocumentTitle('Forecasting')
-  const baseline = csvSample.baseline
-  const chart = baseline.holdout.map((row) => ({ label: formatDay(row.date), actual: row.actual, projected: row.predicted }))
+  const model = cafe.forecast
+  const chart = model.holdoutChart.map((row) => ({
+    label: formatDay(row.date),
+    actual: row.actual,
+    projected: model.chosenName === 'Straight line' ? row.linear : row.baseline,
+  }))
   return (
     <div className="min-w-0 space-y-5">
-      <PageHeader title="Forecasting" description="A straight-line baseline on daily sales amount. It is not a trained ARIMA or regression model." />
-      <section className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Holdout MAE" value={formatAmount(baseline.mae)} />
-        <Stat label="Holdout RMSE" value={formatAmount(baseline.rmse)} />
-        <Stat label="Holdout R²" value={baseline.r2 === null ? '—' : String(baseline.r2)} />
+      <PageHeader title="Forecasting" description={`Two baselines on daily collected total. The last ${model.holdoutDays} days were held out. Training used the earlier ${model.trainDays} days only. This is not a trained machine-learning model.`} />
+      <section className="grid gap-3 sm:grid-cols-2">
+        <Stat label="Weekday average MAE" value={formatInr(model.baseline.mae)} />
+        <Stat label="Weekday average RMSE" value={formatInr(model.baseline.rmse)} />
+        <Stat label="Straight line MAE" value={formatInr(model.linear.mae)} />
+        <Stat label="Straight line RMSE" value={formatInr(model.linear.rmse)} />
       </section>
-      <p className="text-sm leading-relaxed text-muted">{baseline.method} R² below zero means the line fits the last {baseline.holdoutDays} days worse than predicting the holdout average. No confidence band is shown.</p>
+      <p className="text-sm leading-relaxed text-muted">
+        The lower MAE is the {model.chosenName}. Holdout R² for that choice is {model.chosen.r2 === null ? 'unavailable' : model.chosen.r2.toFixed(3)}. A negative R² means the holdout average would have been closer than the forecast. No confidence band is shown. The series is synthetic and only {cafe.daily.length} days long.
+      </p>
       <div className="rounded-lg border border-line bg-cream px-4 py-4">
-        <h2 className="text-sm font-medium">Last {baseline.holdoutDays} days: actual and baseline</h2>
+        <h2 className="text-sm font-medium">Holdout: actual and {model.chosenName}</h2>
         <ProjectionChart data={chart} />
       </div>
       <div className="rounded-lg border border-line bg-cream px-4 py-4">
-        <h2 className="text-sm font-medium">Forward baseline, next 14 dates</h2>
-        <p className="mt-1 text-xs text-muted">Extended from the full series. Given the holdout error, use this as a reference line only.</p>
+        <h2 className="text-sm font-medium">Next 7 dates after {cafe.dateMax}</h2>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {baseline.forward.slice(0, 14).map((row) => (
+          {model.forward.map((row) => (
             <li key={row.date} className="flex justify-between text-sm">
               <span>{row.date}</span>
-              <span className="tabular-nums">{formatAmount(row.predicted)}</span>
+              <span className="tabular-nums">{formatInr(row.predicted)}</span>
             </li>
           ))}
         </ul>
-      </div>
-      <div className="rounded-lg border border-line bg-cream px-4 py-4">
-        <h2 className="text-sm font-medium">Columns inspected in the file</h2>
-        <DataTable columns={['Column', 'Kind', 'Role']} rows={datasetInspection.fields.map((field) => [field.name, field.kind, field.role])} />
       </div>
     </div>
   )
@@ -132,24 +209,47 @@ export function ForecastingPage() {
 
 export function AnalyticsPage() {
   useDocumentTitle('Analytics')
-  const [period, setPeriod] = useState<WindowKey>('90')
-  const model = useMemo(() => salesWindow(Number(period), 'week'), [period])
+  const [days, setDays] = useState<7 | 30 | 90>(30)
+  const window = windowOf(days)
+  const series = cafe.daily.slice(-days).map((row) => ({ label: formatDay(row.date), revenue: row.revenue, units: row.orders }))
+  const low = [...cafe.products].sort((a, b) => a.quantity - b.quantity).slice(0, 5)
+
   return (
     <div className="min-w-0 space-y-5">
       <PageHeader
         title="Analytics"
-        description="The weekly chart follows the date window. Category, store, region, and weekday tables are the full file, because the summary is not stored by product and day."
-        actions={<WindowControl value={period} onChange={setPeriod} />}
+        description="Every figure is summed from the synthetic order files. Estimated margin uses the menu file’s estimated unit cost, not an audited profit."
+        actions={
+          <div role="group" aria-label="Date window" className="inline-flex rounded-md border border-line bg-cream p-0.5">
+            {([7, 30, 90] as const).map((option) => (
+              <button key={option} type="button" aria-pressed={days === option} onClick={() => setDays(option)} className={cn('rounded px-2.5 py-1 text-xs', days === option ? 'bg-espresso text-cream' : 'text-muted')}>{option} days</button>
+            ))}
+          </div>
+        }
       />
+      <section className="grid gap-3 sm:grid-cols-3">
+        <Stat label="Collected" value={formatInr(window.revenue)} />
+        <Stat label="Orders" value={formatNumber(window.orders)} />
+        <Stat label="Average order" value={formatInr(window.aov)} />
+      </section>
       <div className="rounded-lg border border-line bg-cream px-4 py-4">
-        <h2 className="text-sm font-medium">Weekly amount</h2>
-        <RevenueChart data={model.series} />
+        <h2 className="text-sm font-medium">Daily collected total</h2>
+        <RevenueChart data={series} />
+      </div>
+      <div className="rounded-lg border border-line bg-cream px-4 py-4">
+        <h2 className="text-sm font-medium">Hourly orders, full sample</h2>
+        <OrdersChart data={cafe.hourly.map((row) => ({ label: `${row.hour}:00`, units: row.orders }))} name="Orders" />
       </div>
       <section className="grid gap-4 lg:grid-cols-2">
-        <GroupTable title="Category" rows={csvSample.categories} />
-        <GroupTable title="Store" rows={csvSample.stores} />
-        <GroupTable title="Region" rows={csvSample.regions} />
-        <GroupTable title="Weekday" rows={csvSample.weekdays} />
+        <SimpleTable title="Payment method" columns={['Method', 'Collected', 'Orders']} rows={cafe.payments.map((row) => [row.name, formatInr(row.revenue), formatNumber(row.orders)])} />
+        <SimpleTable title="Weekday" columns={['Day', 'Collected', 'Orders']} rows={cafe.weekdays.map((row) => [row.name, formatInr(row.revenue), formatNumber(row.orders)])} />
+        <SimpleTable title="Category line sales" columns={['Category', 'Line total', 'Quantity']} rows={cafe.categories.map((row) => [row.name, formatInr(row.revenue), formatNumber(row.quantity)])} />
+        <SimpleTable title="Lowest quantity" columns={['Item', 'Quantity', 'Line total']} rows={low.map((row) => [row.name, formatNumber(row.quantity), formatInr(row.revenue)])} />
+      </section>
+      <section className="rounded-lg border border-line bg-cream">
+        <h2 className="px-3 pt-3 text-sm font-medium">Menu engineering</h2>
+        <p className="px-3 pt-1 text-xs text-muted">A Star is at or above the median quantity ({formatNumber(cafe.medianQuantity)}) and the median estimated margin ({formatInr(cafe.medianMargin)}). Margin is price minus estimated unit cost.</p>
+        <SimpleTable title="" columns={['Item', 'Qty', 'Margin', 'Class']} rows={cafe.engineering.map((row) => [row.name, formatNumber(row.quantity), formatInr(row.margin), row.classification])} />
       </section>
     </div>
   )
@@ -157,17 +257,16 @@ export function AnalyticsPage() {
 
 export function ReportsPage() {
   useDocumentTitle('Reports')
-  const [period, setPeriod] = useState<WindowKey>('90')
-  const model = useMemo(() => salesWindow(Number(period), 'day'), [period])
+  const reportWindow = windowOf(30)
 
   function downloadProducts() {
-    const header = ['product', 'category', 'revenue', 'units', 'units_ordered', 'last_inventory', 'last_date']
-    const lines = csvSample.products.map((product) => [product.id, product.category, product.revenue, product.units, product.unitsOrdered, product.lastInventory, product.lastDate].join(','))
+    const header = ['item', 'category', 'quantity', 'line_total_inr', 'estimated_margin_inr', 'class']
+    const lines = cafe.engineering.map((item) => [item.name, item.category, item.quantity, item.revenue.toFixed(2), item.margin.toFixed(2), item.classification].join(','))
     const blob = new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = 'cafeiq-sales-data-products.csv'
+    link.download = 'cafeiq-menu-engineering.csv'
     link.click()
     URL.revokeObjectURL(url)
   }
@@ -176,22 +275,20 @@ export function ReportsPage() {
     <div className="min-w-0 space-y-5">
       <PageHeader
         title="Reports"
-        description="Printable summary of the imported file. The download is the product table derived from sales_data.csv."
+        description="A printable slice of the synthetic sample. The download is the menu-engineering table."
         actions={
           <div className="flex flex-wrap gap-2">
-            <WindowControl value={period} onChange={setPeriod} />
-            <Button type="button" onClick={downloadProducts}>Download product CSV</Button>
-            <Button type="button" variant="primary" onClick={() => window.print()}>Print</Button>
+            <Button type="button" onClick={downloadProducts}>Download menu CSV</Button>
+            <Button type="button" variant="primary" onClick={() => globalThis.print()}>Print</Button>
           </div>
         }
       />
       <section className="grid gap-3 sm:grid-cols-3">
-        <Stat label={`Amount, last ${period} days`} value={formatAmount(model.revenue)} />
-        <Stat label="Units sold" value={formatNumber(model.units)} />
-        <Stat label="Sales lines" value={formatNumber(model.lines)} />
+        <Stat label="Collected, last 30 dates" value={formatInr(reportWindow.revenue)} />
+        <Stat label="Orders" value={formatNumber(reportWindow.orders)} />
+        <Stat label="Average order" value={formatInr(reportWindow.aov)} />
       </section>
-      <GroupTable title="Category" rows={csvSample.categories} />
-      <p className="text-xs text-muted">Category rows are the full file. The three figures above follow the date window.</p>
+      <SimpleTable title="Category" columns={['Category', 'Line total', 'Quantity']} rows={cafe.categories.map((row) => [row.name, formatInr(row.revenue), formatNumber(row.quantity)])} />
     </div>
   )
 }
@@ -200,17 +297,18 @@ export function SettingsPage() {
   useDocumentTitle('Settings')
   return (
     <div className="min-w-0 space-y-5">
-      <PageHeader title="Settings" description="Sample profile and the colour palette. Nothing on this page is saved yet." />
+      <PageHeader title="Settings" description="Sample profile and palette. Nothing on this page is saved." />
       <section className="grid gap-4 lg:grid-cols-2">
         <article className="rounded-lg border border-line bg-cream p-4 text-sm">
           <h2 className="font-medium">Café profile</h2>
           <dl className="mt-3 space-y-2">
             <Setting label="Name" value={cafeProfile.name} />
             <Setting label="City" value={cafeProfile.city} />
-            <Setting label="Menu currency" value={cafeProfile.currency} />
-            <Setting label="Tax" value={`${cafeProfile.taxLabel} ${(cafeProfile.taxRate * 100).toFixed(0)}%`} />
+            <Setting label="Currency" value={cafeProfile.currency} />
+            <Setting label="Sample tax" value={`${(cafeProfile.taxRate * 100).toFixed(0)}% on the counter ticket`} />
+            <Setting label="Dataset" value={cafe.label} />
           </dl>
-          <p className="mt-3 text-xs leading-relaxed text-muted">{cafeProfile.note}</p>
+          <p className="mt-3 text-xs leading-relaxed text-muted">There is no Firebase project in this build. Orders in the sample stay in the CSV. Tickets you settle stay in this browser.</p>
         </article>
         <article className="rounded-lg border border-line bg-cream p-4">
           <h2 className="text-sm font-medium">Palette</h2>
@@ -225,52 +323,29 @@ export function SettingsPage() {
           </ul>
         </article>
       </section>
-      <article className="rounded-lg border border-line bg-cream p-4 text-sm">
-        <h2 className="font-medium">API</h2>
-        <p className="mt-2">Base URL {String(api.defaults.baseURL)}. No request is sent.</p>
-      </article>
     </div>
   )
 }
 
-function WindowControl({ value, onChange }: { value: WindowKey; onChange: (value: WindowKey) => void }) {
-  const options: WindowKey[] = ['30', '90', '365']
-  return (
-    <div role="group" aria-label="Dataset window" className="inline-flex rounded-md border border-line bg-cream p-0.5">
-      {options.map((option) => (
-        <button key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)} className={value === option ? 'rounded bg-espresso px-2.5 py-1 text-xs text-cream' : 'rounded px-2.5 py-1 text-xs text-muted'}>
-          {option} days
-        </button>
-      ))}
-    </div>
-  )
-}
-
-function GroupTable({ title, rows }: { title: string; rows: { name: string; revenue: number; units: number; lines: number }[] }) {
+function SimpleTable({ title, columns, rows }: { title: string; columns: string[]; rows: string[][] }) {
   return (
     <section className="rounded-lg border border-line bg-cream">
-      <h2 className="px-3 pt-3 text-sm font-medium">{title}</h2>
-      <DataTable columns={['Name', 'Amount', 'Units', 'Lines']} rows={rows.map((row) => [row.name, formatAmount(row.revenue), formatNumber(row.units), formatNumber(row.lines)])} />
+      {title ? <h2 className="px-3 pt-3 text-sm font-medium">{title}</h2> : null}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[420px] text-left text-sm">
+          <thead className="text-[11px] uppercase tracking-[0.12em] text-muted">
+            <tr>{columns.map((column) => <th key={column} className="px-3 py-2 font-medium">{column}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={`${row[0]}-${index}`} className="border-t border-line">
+                {row.map((cell, cellIndex) => <td key={`${columns[cellIndex]}-${index}`} className="px-3 py-2 tabular-nums">{cell}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
-  )
-}
-
-function DataTable({ columns, rows }: { columns: string[]; rows: string[][] }) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[480px] text-left text-sm">
-        <thead className="text-[11px] uppercase tracking-[0.12em] text-muted">
-          <tr>{columns.map((column) => <th key={column} className="px-3 py-2 font-medium">{column}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr key={`${row[0]}-${index}`} className="border-t border-line">
-              {row.map((cell, cellIndex) => <td key={`${columns[cellIndex]}-${cell}`} className="px-3 py-2 tabular-nums">{cell}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   )
 }
 
@@ -287,7 +362,7 @@ function Setting({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-3">
       <dt className="text-muted">{label}</dt>
-      <dd>{value}</dd>
+      <dd className="text-right">{value}</dd>
     </div>
   )
 }

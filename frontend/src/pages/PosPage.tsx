@@ -1,15 +1,19 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/layout/PageHeader.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Input } from '@/components/ui/input.tsx'
-import { catalog, catalogCategories, findItem } from '@/data/cafeCatalog.ts'
-import { cafeProfile, menuSizes, type MenuSizeId } from '@/data/cafeProfile.ts'
+import { useShift, type ServiceType } from '@/contexts/ShiftContext.tsx'
+import { cafe, findMenuItem } from '@/data/cafeDataset.ts'
+import { cafeProfile } from '@/data/cafeProfile.ts'
+import { tables } from '@/data/floor.ts'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
 import { formatInr } from '@/lib/format.ts'
 import { cn } from '@/lib/utils.ts'
 
-type CartLine = { key: string; itemId: string; sizeId: MenuSizeId; qty: number }
+type CartLine = { key: string; itemId: string; qty: number }
 const payments = ['UPI', 'Cash', 'Card', 'Other'] as const
+const services: ServiceType[] = ['Dine-in', 'Takeaway', 'Delivery']
 
 export function PosPage() {
   useDocumentTitle('Point of Sale')
@@ -18,22 +22,34 @@ export function PosPage() {
   const [lines, setLines] = useState<CartLine[]>([])
   const [discount, setDiscount] = useState(0)
   const [payment, setPayment] = useState<(typeof payments)[number]>('UPI')
+  const [service, setService] = useState<ServiceType>('Dine-in')
+  const [tableId, setTableId] = useState('T1')
+  const [params] = useSearchParams()
+  const { sendTicket } = useShift()
 
+  useEffect(() => {
+    const requested = params.get('table')
+    if (requested && tables.some((table) => table.id === requested)) {
+      setService('Dine-in')
+      setTableId(requested)
+    }
+  }, [params])
+
+  const categories = ['All', ...new Set(cafe.menu.map((item) => item.category))]
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    return catalog.filter((item) => {
+    return cafe.menu.filter((item) => {
       const categoryMatch = category === 'All' || item.category === category
-      const textMatch = needle.length === 0 || `${item.name} ${item.detail}`.toLowerCase().includes(needle)
+      const textMatch = needle.length === 0 || `${item.name} ${item.category}`.toLowerCase().includes(needle)
       return categoryMatch && textMatch
     })
   }, [category, query])
 
-  function add(itemId: string, sizeId: MenuSizeId) {
-    const key = `${itemId}:${sizeId}`
+  function add(itemId: string) {
     setLines((current) => {
-      const existing = current.find((line) => line.key === key)
-      if (!existing) return [...current, { key, itemId, sizeId, qty: 1 }]
-      return current.map((line) => (line.key === key ? { ...line, qty: line.qty + 1 } : line))
+      const existing = current.find((line) => line.itemId === itemId)
+      if (!existing) return [...current, { key: itemId, itemId, qty: 1 }]
+      return current.map((line) => (line.itemId === itemId ? { ...line, qty: line.qty + 1 } : line))
     })
   }
 
@@ -46,22 +62,39 @@ export function PosPage() {
   }
 
   const priced = lines.flatMap((line) => {
-    const item = findItem(line.itemId)
-    const price = item?.prices[line.sizeId]
-    if (!item || price == null) return []
-    return [{ ...line, name: item.name, price, amount: price * line.qty }]
+    const item = findMenuItem(line.itemId)
+    if (!item) return []
+    return [{ ...line, name: item.name, amount: item.price * line.qty }]
   })
   const subtotal = priced.reduce((sum, line) => sum + line.amount, 0)
   const discountAmount = subtotal * (discount / 100)
   const afterDiscount = subtotal - discountAmount
   const tax = afterDiscount * cafeProfile.taxRate
+  const cgst = tax / 2
+  const sgst = tax - cgst
   const total = afterDiscount + tax
+
+  function fireTicket() {
+    if (priced.length === 0) return
+    sendTicket({
+      service,
+      tableId: service === 'Dine-in' ? tableId : null,
+      payment,
+      lines: priced.map((line) => ({ itemId: line.itemId, name: line.name, size: 'Single', qty: line.qty, amount: line.amount, addons: '' })),
+      subtotal,
+      discount: discountAmount,
+      cgst,
+      sgst,
+      total,
+    })
+    setLines([])
+  }
 
   return (
     <div className="min-w-0 space-y-5">
       <PageHeader
         title="Point of Sale"
-        description="Sample catalog only. The total below is calculated in the browser and is not saved."
+        description="Prices come from menu_items.csv. Sending a ticket does not deduct stock. Settling it on Kitchen deducts the recipe once."
       />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
@@ -69,7 +102,7 @@ export function PosPage() {
             <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the sample menu" aria-label="Search the sample menu" />
           </div>
           <div className="flex flex-wrap gap-2">
-            {['All', ...catalogCategories.map((entry) => entry.name)].map((name) => (
+            {categories.map((name) => (
               <button
                 key={name}
                 type="button"
@@ -86,32 +119,39 @@ export function PosPage() {
               <article key={item.id} className="rounded-lg border border-line bg-cream p-3">
                 <p className="text-[11px] uppercase tracking-[0.12em] text-muted">{item.category}</p>
                 <h2 className="mt-1 text-sm font-medium">{item.name}</h2>
-                <p className="mt-1 text-xs text-muted">{item.detail}</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {Object.entries(item.prices).map(([sizeId, price]) => (
-                    <button
-                      key={sizeId}
-                      type="button"
-                      onClick={() => add(item.id, sizeId as MenuSizeId)}
-                      className="rounded-md border border-line px-2 py-1 text-xs hover:border-clay hover:text-clay"
-                    >
-                      {sizeName(sizeId)} · {formatInr(price ?? 0)}
-                    </button>
-                  ))}
-                </div>
+                <p className="mt-1 text-xs text-muted">{item.category}</p>
+                <button
+                  type="button"
+                  onClick={() => add(item.id)}
+                  className="mt-3 rounded-md border border-line px-2 py-1 text-xs hover:border-clay hover:text-clay"
+                >
+                  Add · {formatInr(item.price)}
+                </button>
               </article>
             ))}
           </div>
         </div>
         <aside className="rounded-lg border border-line bg-cream p-4">
           <h2 className="text-sm font-medium">Ticket</h2>
-          <p className="mt-1 text-xs text-muted">Not written to a database.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {services.map((option) => (
+              <button key={option} type="button" aria-pressed={service === option} onClick={() => setService(option)} className={cn('rounded-md border px-2 py-1 text-xs', service === option ? 'border-ink bg-ink text-cream' : 'border-line')}>{option}</button>
+            ))}
+          </div>
+          {service === 'Dine-in' ? (
+            <label className="mt-3 block text-xs text-muted">
+              Table
+              <select value={tableId} onChange={(event) => setTableId(event.target.value)} className="mt-1 h-9 w-full rounded-md border border-line bg-cream px-2 text-sm text-ink">
+                {tables.map((table) => <option key={table.id} value={table.id}>{table.id} · {table.area}</option>)}
+              </select>
+            </label>
+          ) : null}
           {priced.length === 0 ? <p className="mt-4 text-sm text-muted">Add a size to start a sample ticket.</p> : null}
           <ul className="mt-3 space-y-3">
             {priced.map((line) => (
               <li key={line.key} className="text-sm">
                 <div className="flex items-start justify-between gap-2">
-                  <span>{line.name}<span className="block text-xs text-muted">{sizeName(line.sizeId)}</span></span>
+                  <span>{line.name}</span>
                   <span className="tabular-nums">{formatInr(line.amount)}</span>
                 </div>
                 <div className="mt-1 flex items-center gap-2">
@@ -135,7 +175,8 @@ export function PosPage() {
           <dl className="mt-4 space-y-1 text-sm">
             <Row label="Subtotal" value={formatInr(subtotal)} />
             <Row label="Discount" value={formatInr(discountAmount)} />
-            <Row label={`${cafeProfile.taxLabel} ${(cafeProfile.taxRate * 100).toFixed(0)}%`} value={formatInr(tax)} />
+            <Row label={`CGST ${((cafeProfile.taxRate / 2) * 100).toFixed(1)}%`} value={formatInr(cgst)} />
+            <Row label={`SGST ${((cafeProfile.taxRate / 2) * 100).toFixed(1)}%`} value={formatInr(sgst)} />
             <Row label="Total" value={formatInr(total)} strong />
           </dl>
           <p className="mt-4 text-xs text-muted">Payment method</p>
@@ -148,18 +189,14 @@ export function PosPage() {
           </div>
           <div className="mt-4 rounded-md bg-canvas px-3 py-3 text-xs leading-relaxed">
             <p className="font-medium text-ink">Sample receipt · {payment}</p>
-            <p className="mt-1 text-muted">{cafeProfile.name}. Total {formatInr(total)}. This preview is discarded when you clear the ticket.</p>
+            <p className="mt-1 text-muted">{cafeProfile.name}. {service}{service === 'Dine-in' ? ` ${tableId}` : ''}. Total {formatInr(total)}. The tax rows split the sample {cafeProfile.taxRate * 100}% rate. This is not a GST invoice.</p>
           </div>
-          <Button type="button" className="mt-3 w-full" onClick={() => setLines([])} disabled={lines.length === 0}>Clear ticket</Button>
+          <Button type="button" variant="primary" className="mt-3 w-full" onClick={fireTicket} disabled={lines.length === 0}>Send to kitchen</Button>
+          <Button type="button" className="mt-2 w-full" onClick={() => setLines([])} disabled={lines.length === 0}>Clear ticket</Button>
         </aside>
       </div>
     </div>
   )
-}
-
-function sizeName(sizeId: string) {
-  if (sizeId === 'each') return 'Single'
-  return menuSizes.find((size) => size.id === sizeId)?.label ?? sizeId
 }
 
 function clampDiscount(value: number) {

@@ -1,0 +1,18 @@
+ingredient_name,unit,opening_stock,reorder_level,purchase_unit_cost_inr,supplier
+Coffee Beans,kg,8,3,850,Bean House
+Milk,L,35,12,62,Dairy Fresh
+Chocolate Syrup,L,3,1,420,Sweet Supplies
+Vanilla Syrup,L,2,0.8,390,Sweet Supplies
+Tea Leaves,kg,2,0.7,520,Tea Traders
+Sugar,kg,5,2,48,Local Wholesale
+Lemons,kg,4,1.5,110,Local Wholesale
+Bread,loaves,20,8,55,Daily Bakery
+Cheese,kg,4,1.5,380,Dairy Fresh
+Butter,kg,3,1,480,Daily Bakery
+Croissant,units,35,12,45,Daily Bakery
+Brownie,units,30,10,38,Daily Bakery
+Blueberry Muffin,units,25,8,48,Daily Bakery
+Chocolate Cake,slices,20,7,62,Daily Bakery
+Cheesecake,slices,15,5,78,Daily Bakery
+Cream,L,4,1.2,190,Dairy Fresh
+Ice,kg,10,3,18,Local Wholesale

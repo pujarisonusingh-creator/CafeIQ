@@ -11,12 +11,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { formatAmount, formatNumber } from '@/lib/format.ts'
+import { formatInr, formatNumber } from '@/lib/format.ts'
 
-const axisTick = { fontSize: 11, fill: '#7a655f' }
+const axisTick = { fontSize: 11, fill: '#8a6258' }
 const tooltipStyle = {
-  background: '#fbf9f5',
-  border: '1px solid #e4ddd2',
+  background: '#fbf7f3',
+  border: '1px solid #e8d5c8',
   borderRadius: 8,
   fontSize: 12,
 }
@@ -26,11 +26,11 @@ export function RevenueChart({ data }: { data: { label: string; revenue: number 
     <div className="h-64">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-          <CartesianGrid vertical={false} stroke="#e4ddd2" />
+          <CartesianGrid vertical={false} stroke="#e8d5c8" />
           <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
-          <YAxis tick={axisTick} axisLine={false} tickLine={false} width={56} tickFormatter={(value) => formatAmount(Number(value))} />
-          <Tooltip contentStyle={tooltipStyle} formatter={(value) => formatAmount(Number(value ?? 0))} />
-          <Area type="monotone" dataKey="revenue" name="Amount" stroke="#4a2c2a" fill="#e6eadf" strokeWidth={1.75} />
+          <YAxis tick={axisTick} axisLine={false} tickLine={false} width={64} tickFormatter={(value) => formatInr(Number(value))} />
+          <Tooltip contentStyle={tooltipStyle} formatter={(value) => formatInr(Number(value ?? 0))} />
+          <Area type="monotone" dataKey="revenue" name="Collected" stroke="#7c3224" fill="#f6e4da" strokeWidth={1.75} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -50,11 +50,11 @@ export function OrdersChart({
     <div className="h-52">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-          <CartesianGrid vertical={false} stroke="#e4ddd2" />
+          <CartesianGrid vertical={false} stroke="#e8d5c8" />
           <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
           <YAxis tick={axisTick} axisLine={false} tickLine={false} width={32} />
           <Tooltip contentStyle={tooltipStyle} formatter={(value) => formatNumber(Number(value ?? 0))} />
-          <Bar dataKey={dataKey} name={name} fill="#7d8f6f" radius={[3, 3, 0, 0]} maxBarSize={28} />
+          <Bar dataKey={dataKey} name={name} fill="#b6563b" radius={[3, 3, 0, 0]} maxBarSize={28} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -69,7 +69,7 @@ export function ProductChart({ data }: { data: { name: string; revenue: number }
         <div key={row.name}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span>{row.name}</span>
-            <span className="tabular-nums text-muted">{formatAmount(row.revenue)}</span>
+            <span className="tabular-nums text-muted">{formatInr(row.revenue)}</span>
           </div>
           <div className="mt-1.5 h-1.5 rounded-full bg-canvas">
             <div
@@ -92,12 +92,12 @@ export function ProjectionChart({
     <div className="h-48">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-          <CartesianGrid vertical={false} stroke="#e4ddd2" />
+          <CartesianGrid vertical={false} stroke="#e8d5c8" />
           <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={20} />
-          <YAxis tick={axisTick} axisLine={false} tickLine={false} width={56} tickFormatter={(value) => formatAmount(Number(value))} />
-          <Tooltip contentStyle={tooltipStyle} formatter={(value) => (value == null ? '—' : formatAmount(Number(value)))} />
-          <Line type="monotone" dataKey="actual" name="Actual" stroke="#4a2c2a" strokeWidth={1.75} dot={false} connectNulls={false} />
-          <Line type="monotone" dataKey="projected" name="Projected" stroke="#7d8f6f" strokeWidth={1.75} strokeDasharray="4 4" dot={false} connectNulls />
+          <YAxis tick={axisTick} axisLine={false} tickLine={false} width={64} tickFormatter={(value) => formatInr(Number(value))} />
+          <Tooltip contentStyle={tooltipStyle} formatter={(value) => (value == null ? '—' : formatInr(Number(value)))} />
+          <Line type="monotone" dataKey="actual" name="Actual" stroke="#7c3224" strokeWidth={1.75} dot={false} connectNulls={false} />
+          <Line type="monotone" dataKey="projected" name="Projected" stroke="#c57457" strokeWidth={1.75} strokeDasharray="4 4" dot={false} connectNulls />
         </LineChart>
       </ResponsiveContainer>
     </div>

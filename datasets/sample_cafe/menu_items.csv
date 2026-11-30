@@ -1,0 +1,21 @@
+item_id,item_name,category,selling_price_inr,estimated_unit_cost_inr,recipe_tracked
+ESP001,Espresso,Coffee,110,32,1
+AME001,Americano,Coffee,140,38,1
+CAP001,Cappuccino,Coffee,170,58,1
+LAT001,Latte,Coffee,180,62,1
+MOC001,Mocha,Coffee,200,72,1
+CCO001,Classic Cold Coffee,Cold Beverages,190,65,1
+CBR001,Cold Brew,Cold Beverages,210,70,1
+ICL001,Iced Latte,Cold Beverages,190,65,1
+MAS001,Masala Chai,Tea,90,24,1
+GRE001,Green Tea,Tea,100,25,1
+LEM001,Lemon Tea,Tea,95,24,1
+SAN001,Veg Sandwich,Snacks,160,55,1
+CHS001,Cheese Sandwich,Snacks,190,68,1
+GAR001,Garlic Bread,Snacks,150,48,1
+CRO001,Croissant,Bakery,130,52,1
+BRW001,Brownie,Bakery,120,45,1
+MUF001,Blueberry Muffin,Bakery,140,58,1
+CKE001,Chocolate Cake,Desserts,180,75,1
+CHE001,Cheesecake,Desserts,220,95,1
+SHT001,Extra Espresso Shot,Extras,50,18,0

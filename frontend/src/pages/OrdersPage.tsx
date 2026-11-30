@@ -1,74 +1,72 @@
 import { useMemo, useState } from 'react'
 import { PageHeader } from '@/components/layout/PageHeader.tsx'
 import { Input } from '@/components/ui/input.tsx'
-import { SegmentedControl } from '@/components/ui/segmented-control.tsx'
-import { csvSample, salesWindow, type WindowKey } from '@/data/csvView.ts'
+import { cafe } from '@/data/cafeDataset.ts'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
-import { formatAmount, formatNumber } from '@/lib/format.ts'
+import { formatInr, formatNumber } from '@/lib/format.ts'
+import { cn } from '@/lib/utils.ts'
+
+const windows = [7, 30, 90] as const
 
 export function OrdersPage() {
   useDocumentTitle('Orders')
-  const [period, setPeriod] = useState<WindowKey>('30')
+  const [days, setDays] = useState<(typeof windows)[number]>(30)
   const [query, setQuery] = useState('')
-  const window = useMemo(() => salesWindow(Number(period), 'day'), [period])
+  const start = cafe.daily[Math.max(0, cafe.daily.length - days)]?.date ?? cafe.dateMin
+  const inWindow = cafe.completed.filter((order) => order.date >= start)
+  const revenue = inWindow.reduce((sum, order) => sum + order.total, 0)
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    return csvSample.preview.filter((row) => {
+    return [...inWindow].reverse().filter((order) => {
       if (!needle) return true
-      return `${row.date} ${row.store} ${row.product} ${row.category} ${row.region}`.toLowerCase().includes(needle)
-    })
-  }, [query])
+      const items = order.lines.map((line) => line.name).join(' ')
+      return `${order.id} ${order.payment} ${order.service} ${items}`.toLowerCase().includes(needle)
+    }).slice(0, 40)
+  }, [inWindow, query])
 
   return (
     <div className="min-w-0 space-y-5">
       <PageHeader
         title="Orders"
-        description="The CSV has sales lines, not café tickets. Totals count every line in the selected dates. The table is the last 40 lines."
+        description="Completed orders from orders.csv. The sample has no cancelled rows. Search matches the latest 40 tickets in the window."
         actions={
-          <SegmentedControl
-            label="Dataset window"
-            value={period}
-            onChange={setPeriod}
-            options={[
-              { value: '30', label: '30 days' },
-              { value: '90', label: '90 days' },
-              { value: '365', label: '365 days' },
-            ]}
-          />
+          <div role="group" aria-label="Date window" className="inline-flex rounded-md border border-line bg-cream p-0.5">
+            {windows.map((option) => (
+              <button key={option} type="button" aria-pressed={days === option} onClick={() => setDays(option)} className={cn('rounded px-2.5 py-1 text-xs', days === option ? 'bg-espresso text-cream' : 'text-muted')}>
+                {option} days
+              </button>
+            ))}
+          </div>
         }
       />
       <section className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Amount" value={formatAmount(window.revenue)} />
-        <Stat label="Units sold" value={formatNumber(window.units)} />
-        <Stat label="Sales lines" value={formatNumber(window.lines)} />
+        <Stat label="Orders" value={formatNumber(inWindow.length)} />
+        <Stat label="Collected" value={formatInr(revenue)} />
+        <Stat label="Average order" value={formatInr(inWindow.length ? revenue / inWindow.length : 0)} />
       </section>
-      <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the 40-line preview" aria-label="Search sales lines" />
+      <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search id, payment, or item" aria-label="Search orders" />
       <div className="overflow-x-auto rounded-lg border border-line bg-cream">
-        <table className="w-full min-w-[760px] text-left text-sm">
+        <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="text-[11px] uppercase tracking-[0.12em] text-muted">
             <tr>
-              {['Date', 'Store', 'Product', 'Category', 'Region', 'Units', 'Price', 'Discount', 'Amount'].map((heading) => (
-                <th key={heading} className="px-3 py-2 font-medium">{heading}</th>
+              {['Order', 'When', 'Service', 'Payment', 'Items', 'Total'].map((column) => (
+                <th key={column} className="px-3 py-2 font-medium">{column}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <tr key={`${row.date}-${row.store}-${row.product}-${row.category}`} className="border-t border-line">
-                <td className="px-3 py-2">{row.date}</td>
-                <td className="px-3 py-2">{row.store}</td>
-                <td className="px-3 py-2">{row.product}</td>
-                <td className="px-3 py-2">{row.category}</td>
-                <td className="px-3 py-2">{row.region}</td>
-                <td className="px-3 py-2 tabular-nums">{row.unitsSold}</td>
-                <td className="px-3 py-2 tabular-nums">{row.price.toFixed(2)}</td>
-                <td className="px-3 py-2 tabular-nums">{row.discount}%</td>
-                <td className="px-3 py-2 tabular-nums">{formatAmount(row.revenue)}</td>
+            {rows.map((order) => (
+              <tr key={order.id} className="border-t border-line">
+                <td className="px-3 py-2">{order.id}</td>
+                <td className="px-3 py-2">{order.at}</td>
+                <td className="px-3 py-2">{order.service}</td>
+                <td className="px-3 py-2">{order.payment}</td>
+                <td className="px-3 py-2">{order.lines.map((line) => `${line.quantity} ${line.name}`).join(', ')}</td>
+                <td className="px-3 py-2 tabular-nums">{formatInr(order.total)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {rows.length === 0 ? <p className="px-3 py-6 text-sm text-muted">No preview line matches that search.</p> : null}
       </div>
     </div>
   )

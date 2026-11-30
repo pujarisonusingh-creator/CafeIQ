@@ -26,8 +26,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           <div className="flex items-center gap-2.5">
             <span className="grid size-7 place-items-center rounded-md bg-clay">
               <svg viewBox="0 0 32 32" className="size-4" aria-hidden>
-                <path d="M7 12h12v6.2a6 6 0 0 1-12 0V12Z" fill="#F4F0E8" />
-                <path d="M19 14h2.6a2.4 2.4 0 0 1 0 4.8H19" fill="none" stroke="#F4F0E8" strokeWidth="1.8" />
+                <path d="M7 12h12v6.2a6 6 0 0 1-12 0V12Z" fill="#FBF7F3" />
+                <path d="M19 14h2.6a2.4 2.4 0 0 1 0 4.8H19" fill="none" stroke="#FBF7F3" strokeWidth="1.8" />
               </svg>
             </span>
             <div>
@@ -57,7 +57,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
                 cn(
                   'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px]',
                   isActive
-                    ? 'bg-espresso-soft text-cream shadow-[inset_2px_0_0_#c4624a]'
+                    ? 'bg-espresso-soft text-cream shadow-[inset_2px_0_0_#d78567]'
                     : 'text-[#f0e4df] hover:bg-espresso-soft hover:text-cream',
                 )
               }

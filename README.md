@@ -2,7 +2,7 @@
 
 Smart café operations and analytics platform.
 
-**Status:** Phase 1 shell is in place, with a café menu board and every section filled from `sales_data.csv` or the editable sample catalog. It is not production-ready. Authentication, saved orders, and trained models are not in this build.
+**Status:** The demo reads the synthetic café files in `datasets/sample_cafe`. Dashboard, menu, orders, inventory, recipes, suppliers, purchases, analytics, and forecasting use those files. Floor, kitchen, and the counter still run in this browser only. There is no Firebase project and no trained model. The palette is burnt sienna `#7C3224`, deep terracotta `#9E472A`, clay `#B6563B`, canyon `#C57457`, and soft clay `#D78567`.
 
 **Waiting on:** approval before Phase 2.
 
@@ -159,9 +159,20 @@ TypeScript 7 no longer accepts `baseUrl`. Path alias `@/*` maps to `./src/*` in 
 
 Scaffold files removed after Vite created them: `src/App.css`, `src/assets/hero.png`, `src/assets/react.svg`, `src/assets/vite.svg`, `public/icons.svg`. `public/favicon.svg` was replaced.
 
-`contexts/` is not created yet. Authentication state belongs in Phase 2.
+`contexts/ShiftContext.tsx` keeps the current counter shift in `sessionStorage` for this browser tab. Authentication state still belongs in Phase 2.
 
 ## Change history
+
+### 30 Nov 2026 — Café sample replaces the retail file
+
+- Copied the provided synthetic files into `datasets/sample_cafe`. The dashboard no longer reads `sales_data.csv`, so clothing, furniture, and the other retail categories are gone from the screens.
+- Metrics are sums from those CSVs. The latest day is 30 Nov 2026. Stock is opening stock minus recipe use on completed orders minus waste. The file has no goods receipts, so most balances are negative and are shown as out of stock. A purchase order adds stock only when it is marked partially received or received.
+- Forecasting compares a weekday average with a straight line on a 14-day chronological holdout and reports MAE, RMSE, and R². It is not described as a trained model.
+
+### 30 Nov 2026 — Terracotta theme and counter loop
+
+- Replaced the olive palette. The current swatches are burnt sienna `#7C3224`, deep terracotta `#9E472A`, clay `#B6563B`, canyon `#C57457`, and soft clay `#D78567`.
+- Added Floor and Kitchen. Point of Sale can take dine-in, takeaway, or delivery, attach sample add-ons, split the existing 5% sample tax into CGST and SGST, and send a ticket. Kitchen can mark it ready or settle it. The shift stays in this browser only and is not a GST invoice, a printer, or a saved order.
 
 ### 30 Nov 2026 — Render Docker build
 

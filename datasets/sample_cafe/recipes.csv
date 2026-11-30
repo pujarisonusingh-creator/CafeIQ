@@ -1,0 +1,39 @@
+item_id,item_name,ingredient_name,quantity_per_item,unit
+ESP001,Espresso,Coffee Beans,0.018,kg
+AME001,Americano,Coffee Beans,0.018,kg
+CAP001,Cappuccino,Coffee Beans,0.018,kg
+CAP001,Cappuccino,Milk,0.15,L
+LAT001,Latte,Coffee Beans,0.018,kg
+LAT001,Latte,Milk,0.22,L
+MOC001,Mocha,Coffee Beans,0.018,kg
+MOC001,Mocha,Milk,0.18,L
+MOC001,Mocha,Chocolate Syrup,0.025,L
+CCO001,Classic Cold Coffee,Coffee Beans,0.024,kg
+CCO001,Classic Cold Coffee,Milk,0.15,L
+CCO001,Classic Cold Coffee,Sugar,0.01,kg
+CCO001,Classic Cold Coffee,Ice,0.12,kg
+CBR001,Cold Brew,Coffee Beans,0.025,kg
+CBR001,Cold Brew,Ice,0.12,kg
+ICL001,Iced Latte,Coffee Beans,0.018,kg
+ICL001,Iced Latte,Milk,0.18,L
+ICL001,Iced Latte,Ice,0.12,kg
+MAS001,Masala Chai,Tea Leaves,0.008,kg
+MAS001,Masala Chai,Milk,0.1,L
+MAS001,Masala Chai,Sugar,0.01,kg
+GRE001,Green Tea,Tea Leaves,0.006,kg
+LEM001,Lemon Tea,Tea Leaves,0.006,kg
+LEM001,Lemon Tea,Lemons,0.025,kg
+LEM001,Lemon Tea,Sugar,0.01,kg
+SAN001,Veg Sandwich,Bread,0.15,loaves
+SAN001,Veg Sandwich,Butter,0.015,kg
+CHS001,Cheese Sandwich,Bread,0.15,loaves
+CHS001,Cheese Sandwich,Cheese,0.04,kg
+CHS001,Cheese Sandwich,Butter,0.015,kg
+GAR001,Garlic Bread,Bread,0.12,loaves
+GAR001,Garlic Bread,Butter,0.02,kg
+CRO001,Croissant,Croissant,1,units
+BRW001,Brownie,Brownie,1,units
+MUF001,Blueberry Muffin,Blueberry Muffin,1,units
+CKE001,Chocolate Cake,Chocolate Cake,1,slices
+CHE001,Cheesecake,Cheesecake,1,slices
+SHT001,Extra Espresso Shot,Coffee Beans,0.009,kg
