@@ -163,6 +163,10 @@ Scaffold files removed after Vite created them: `src/App.css`, `src/assets/hero.
 
 ## Change history
 
+### 30 Nov 2026 — Render can see the café CSVs
+
+- The Docker build copied only `frontend/`, so Vite could not resolve `datasets/sample_cafe`. The image now keeps that folder beside `frontend` before `npm run build`.
+
 ### 30 Nov 2026 — Café sample replaces the retail file
 
 - Copied the provided synthetic files into `datasets/sample_cafe`. The dashboard no longer reads `sales_data.csv`, so clothing, furniture, and the other retail categories are gone from the screens.
