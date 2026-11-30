@@ -163,6 +163,10 @@ Scaffold files removed after Vite created them: `src/App.css`, `src/assets/hero.
 
 ## Change history
 
+### 30 Nov 2026 — Service floor, recipes, and tickets
+
+- The floor is four tables plus a counter. Tickets move pending, preparing, ready, completed, and can be printed. Menu items open a method, allergen list, and a cost taken from ingredient prices. Staff, the sales calendar, and Add café are stored in this browser. Sign-in does not store a password because there is no Firebase project.
+
 ### 30 Nov 2026 — Render can see the café CSVs
 
 - The Docker build copied only `frontend/`, so Vite could not resolve `datasets/sample_cafe`. The image now keeps that folder beside `frontend` before `npm run build`.

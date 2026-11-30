@@ -4,16 +4,16 @@ import { PageHeader } from '@/components/layout/PageHeader.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Input } from '@/components/ui/input.tsx'
 import { useShift, type ServiceType } from '@/contexts/ShiftContext.tsx'
+import { useWorkspace } from '@/contexts/WorkspaceContext.tsx'
 import { cafe, findMenuItem } from '@/data/cafeDataset.ts'
-import { cafeProfile } from '@/data/cafeProfile.ts'
-import { tables } from '@/data/floor.ts'
+import { floorPlan } from '@/data/floor.ts'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
 import { formatInr } from '@/lib/format.ts'
 import { cn } from '@/lib/utils.ts'
 
 type CartLine = { key: string; itemId: string; qty: number }
 const payments = ['UPI', 'Cash', 'Card', 'Other'] as const
-const services: ServiceType[] = ['Dine-in', 'Takeaway', 'Delivery']
+const services: ServiceType[] = ['Dine-in', 'Takeaway', 'Counter']
 
 export function PosPage() {
   useDocumentTitle('Point of Sale')
@@ -24,15 +24,19 @@ export function PosPage() {
   const [payment, setPayment] = useState<(typeof payments)[number]>('UPI')
   const [service, setService] = useState<ServiceType>('Dine-in')
   const [tableId, setTableId] = useState('T1')
+  const [notes, setNotes] = useState('')
   const [params] = useSearchParams()
   const { sendTicket } = useShift()
+  const { workspace } = useWorkspace()
+  const seats = floorPlan.filter((table) => table.id !== 'Counter')
 
   useEffect(() => {
     const requested = params.get('table')
-    if (requested && tables.some((table) => table.id === requested)) {
+    if (requested && floorPlan.some((table) => table.id === requested)) {
       setService('Dine-in')
       setTableId(requested)
     }
+    if (params.get('service') === 'Counter') setService('Counter')
   }, [params])
 
   const categories = ['All', ...new Set(cafe.menu.map((item) => item.category))]
@@ -69,7 +73,7 @@ export function PosPage() {
   const subtotal = priced.reduce((sum, line) => sum + line.amount, 0)
   const discountAmount = subtotal * (discount / 100)
   const afterDiscount = subtotal - discountAmount
-  const tax = afterDiscount * cafeProfile.taxRate
+  const tax = afterDiscount * workspace.taxRate
   const cgst = tax / 2
   const sgst = tax - cgst
   const total = afterDiscount + tax
@@ -78,8 +82,9 @@ export function PosPage() {
     if (priced.length === 0) return
     sendTicket({
       service,
-      tableId: service === 'Dine-in' ? tableId : null,
+      tableId: service === 'Dine-in' ? tableId : service === 'Counter' ? 'Counter' : null,
       payment,
+      notes,
       lines: priced.map((line) => ({ itemId: line.itemId, name: line.name, size: 'Single', qty: line.qty, amount: line.amount, addons: '' })),
       subtotal,
       discount: discountAmount,
@@ -94,7 +99,7 @@ export function PosPage() {
     <div className="min-w-0 space-y-5">
       <PageHeader
         title="Point of Sale"
-        description="Prices come from menu_items.csv. Sending a ticket does not deduct stock. Settling it on Kitchen deducts the recipe once."
+        description={`${workspace.name}. Stock moves when the kitchen completes the ticket.`}
       />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
@@ -142,7 +147,7 @@ export function PosPage() {
             <label className="mt-3 block text-xs text-muted">
               Table
               <select value={tableId} onChange={(event) => setTableId(event.target.value)} className="mt-1 h-9 w-full rounded-md border border-line bg-cream px-2 text-sm text-ink">
-                {tables.map((table) => <option key={table.id} value={table.id}>{table.id} · {table.area}</option>)}
+                {seats.map((table) => <option key={table.id} value={table.id}>{table.id} · {table.area}</option>)}
               </select>
             </label>
           ) : null}
@@ -162,6 +167,8 @@ export function PosPage() {
               </li>
             ))}
           </ul>
+          <label className="mt-4 block text-xs text-muted" htmlFor="notes">Note for the kitchen</label>
+          <Input id="notes" value={notes} onChange={(event) => setNotes(event.target.value)} className="mt-1" />
           <label className="mt-4 block text-xs text-muted" htmlFor="discount">Discount %</label>
           <Input
             id="discount"
@@ -175,8 +182,8 @@ export function PosPage() {
           <dl className="mt-4 space-y-1 text-sm">
             <Row label="Subtotal" value={formatInr(subtotal)} />
             <Row label="Discount" value={formatInr(discountAmount)} />
-            <Row label={`CGST ${((cafeProfile.taxRate / 2) * 100).toFixed(1)}%`} value={formatInr(cgst)} />
-            <Row label={`SGST ${((cafeProfile.taxRate / 2) * 100).toFixed(1)}%`} value={formatInr(sgst)} />
+            <Row label={`CGST ${((workspace.taxRate / 2) * 100).toFixed(1)}%`} value={formatInr(cgst)} />
+            <Row label={`SGST ${((workspace.taxRate / 2) * 100).toFixed(1)}%`} value={formatInr(sgst)} />
             <Row label="Total" value={formatInr(total)} strong />
           </dl>
           <p className="mt-4 text-xs text-muted">Payment method</p>
@@ -189,7 +196,7 @@ export function PosPage() {
           </div>
           <div className="mt-4 rounded-md bg-canvas px-3 py-3 text-xs leading-relaxed">
             <p className="font-medium text-ink">Sample receipt · {payment}</p>
-            <p className="mt-1 text-muted">{cafeProfile.name}. {service}{service === 'Dine-in' ? ` ${tableId}` : ''}. Total {formatInr(total)}. The tax rows split the sample {cafeProfile.taxRate * 100}% rate. This is not a GST invoice.</p>
+            <p className="mt-1 text-muted">{workspace.name}. {service}{service === 'Dine-in' ? ` ${tableId}` : ''}. Total {formatInr(total)}.</p>
           </div>
           <Button type="button" variant="primary" className="mt-3 w-full" onClick={fireTicket} disabled={lines.length === 0}>Send to kitchen</Button>
           <Button type="button" className="mt-2 w-full" onClick={() => setLines([])} disabled={lines.length === 0}>Clear ticket</Button>

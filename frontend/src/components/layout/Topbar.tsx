@@ -100,7 +100,9 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Not signed in. Accounts arrive in Phase 2.</DropdownMenuLabel>
+            <DropdownMenuLabel>Not signed in</DropdownMenuLabel>
+            <DropdownMenuItem onSelect={() => navigate('/login')}>Sign in</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate('/onboard')}>Add café</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => navigate('/settings')}>Café settings</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
