@@ -1,11 +1,14 @@
 import type { MenuSizeId } from '@/data/cafeProfile.ts'
 
+export type Addon = { id: string; name: string; price: number }
+
 export type CatalogItem = {
   id: string
   name: string
   category: string
   detail: string
   prices: Partial<Record<MenuSizeId, number>>
+  addons?: Addon[]
 }
 
 export type CatalogCategory = {
@@ -25,14 +28,14 @@ export const catalogCategories: CatalogCategory[] = [
 ]
 
 export const catalog: CatalogItem[] = [
-  { id: 'shaken-house', name: 'House shaken espresso', category: 'Espresso', detail: 'Double shot, shaken over ice', prices: { small: 265, regular: 315, large: 365 } },
-  { id: 'shaken-oat', name: 'Oat shaken espresso', category: 'Espresso', detail: 'Oat milk, brown sugar', prices: { small: 295, regular: 345, large: 395 } },
+  { id: 'shaken-house', name: 'House shaken espresso', category: 'Espresso', detail: 'Double shot, shaken over ice', prices: { small: 265, regular: 315, large: 365 }, addons: [{ id: 'shot', name: 'Extra shot', price: 40 }] },
+  { id: 'shaken-oat', name: 'Oat shaken espresso', category: 'Espresso', detail: 'Oat milk, brown sugar', prices: { small: 295, regular: 345, large: 395 }, addons: [{ id: 'shot', name: 'Extra shot', price: 40 }] },
   { id: 'shaken-cocoa', name: 'Cocoa shaken espresso', category: 'Espresso', detail: 'Cocoa and a short pull', prices: { small: 285, regular: 335, large: 385 } },
   { id: 'cold-house', name: 'House cold brew', category: 'Cold brew', detail: 'Steeped overnight', prices: { small: 275, regular: 325, large: 375 } },
   { id: 'cold-vanilla', name: 'Vanilla cold brew', category: 'Cold brew', detail: 'Cold brew and vanilla', prices: { small: 305, regular: 355, large: 405 } },
   { id: 'cold-citrus', name: 'Citrus cold brew', category: 'Cold brew', detail: 'Orange peel, no dairy', prices: { small: 315, regular: 365, large: 415 } },
   { id: 'cold-ginger', name: 'Ginger cold brew', category: 'Cold brew', detail: 'Ginger infusion', prices: { small: 315, regular: 365, large: 415 } },
-  { id: 'chai', name: 'Masala chai', category: 'Tea', detail: 'Milk, spice, black tea', prices: { regular: 185, large: 215 } },
+  { id: 'chai', name: 'Masala chai', category: 'Tea', detail: 'Milk, spice, black tea', prices: { regular: 185, large: 215 }, addons: [{ id: 'jaggery', name: 'Jaggery', price: 15 }] },
   { id: 'green', name: 'Green tea', category: 'Tea', detail: 'Steeped to order', prices: { regular: 165, large: 195 } },
   { id: 'black', name: 'Black tea', category: 'Tea', detail: 'Assam leaf', prices: { regular: 155, large: 185 } },
   { id: 'blend-caramel', name: 'Caramel cream blend', category: 'Blended', detail: 'Blended milk and caramel', prices: { regular: 345, large: 395 } },
@@ -41,7 +44,7 @@ export const catalog: CatalogItem[] = [
   { id: 'iced-coffee', name: 'Iced coffee', category: 'Blended', detail: 'Brewed coffee over ice', prices: { regular: 245, large: 285 } },
   { id: 'press', name: 'French press', category: 'Brew bar', detail: '473 ml, one press', prices: { each: 220 } },
   { id: 'pour', name: 'Pour over', category: 'Brew bar', detail: 'Single cup', prices: { each: 240 } },
-  { id: 'toast', name: 'Avocado toast', category: 'Food', detail: 'Sourdough, chilli, lime', prices: { each: 340 } },
+  { id: 'toast', name: 'Avocado toast', category: 'Food', detail: 'Sourdough, chilli, lime', prices: { each: 340 }, addons: [{ id: 'oil', name: 'Chilli oil', price: 20 }] },
   { id: 'wrap', name: 'Roasted vegetable wrap', category: 'Food', detail: 'Greens and hummus', prices: { each: 320 } },
   { id: 'tiramisu', name: 'Tiramisu cup', category: 'Food', detail: 'Mascarpone, cocoa', prices: { each: 295 } },
   { id: 'cake', name: 'Baked cheesecake', category: 'Food', detail: 'Slice', prices: { each: 310 } },

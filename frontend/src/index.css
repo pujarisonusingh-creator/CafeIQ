@@ -3,22 +3,22 @@
 @theme {
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Fraunces", ui-serif, Georgia, serif;
-  --color-canvas: #f4f0e8;
-  --color-cream: #fbf9f5;
-  --color-ink: #4a2c2a;
-  --color-espresso: #4a2c2a;
-  --color-espresso-soft: #5c3a36;
-  --color-clay: #c4624a;
-  --color-clay-soft: #f6e4dc;
-  --color-sage: #7d8f6f;
-  --color-sage-soft: #e6eadf;
-  --color-line: #e4ddd2;
-  --color-muted: #7a655f;
+  --color-canvas: #f7f1ea;
+  --color-cream: #fbf7f3;
+  --color-ink: #7c3224;
+  --color-espresso: #7c3224;
+  --color-espresso-soft: #9e472a;
+  --color-clay: #b6563b;
+  --color-clay-soft: #f6e4da;
+  --color-sage: #c57457;
+  --color-sage-soft: #f8ebe3;
+  --color-line: #e8d5c8;
+  --color-muted: #8a6258;
   --color-warning: #8a5a3a;
   --color-warning-soft: #f6e7d4;
   --color-danger: #8e3d36;
   --color-danger-soft: #f6e0dc;
-  --color-ok: #3f4a34;
+  --color-ok: #7c3224;
 }
 
 html,

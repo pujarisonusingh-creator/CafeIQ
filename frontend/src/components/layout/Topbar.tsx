@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu.tsx'
 import { Input } from '@/components/ui/input.tsx'
 import { navigation } from '@/config/navigation.ts'
-import { datasetNotes } from '@/data/csvView.ts'
+import { datasetNotes } from '@/data/cafeDataset.ts'
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   const navigate = useNavigate()
@@ -83,7 +83,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="max-h-96 w-80 overflow-y-auto">
-            <DropdownMenuLabel>From sales_data.csv</DropdownMenuLabel>
+            <DropdownMenuLabel>From the café sample</DropdownMenuLabel>
             {notifications.map((item) => (
               <DropdownMenuItem key={item.id} onSelect={() => navigate(item.to)}>
                 <span className="block text-sm text-ink">{item.title}</span>

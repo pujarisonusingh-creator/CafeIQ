@@ -1,0 +1,61 @@
+waste_id,date,ingredient,quantity,unit,reason
+W001,2026-11-08,Lemons,0.83,kg,Damaged
+W002,2026-11-22,Blueberry Muffin,2,units,Expiry
+W003,2026-11-29,Lemons,0.23,kg,Preparation error
+W004,2026-09-06,Brownie,1,units,Preparation error
+W005,2026-09-27,Milk,0.81,L,Preparation error
+W006,2026-10-19,Lemons,0.6,kg,Preparation error
+W007,2026-09-30,Blueberry Muffin,3,units,Damaged
+W008,2026-09-10,Milk,0.73,L,Preparation error
+W009,2026-11-21,Cream,0.99,L,Over-preparation
+W010,2026-11-01,Cream,0.32,L,Over-preparation
+W011,2026-11-18,Bread,2,loaves,Over-preparation
+W012,2026-10-21,Brownie,3,units,Preparation error
+W013,2026-10-03,Brownie,1,units,Damaged
+W014,2026-09-25,Bread,3,loaves,Over-preparation
+W015,2026-10-24,Croissant,1,units,Damaged
+W016,2026-10-04,Lemons,0.33,kg,Over-preparation
+W017,2026-10-15,Brownie,2,units,Preparation error
+W018,2026-09-05,Brownie,1,units,Expiry
+W019,2026-10-20,Blueberry Muffin,1,units,Damaged
+W020,2026-11-27,Lemons,0.98,kg,Damaged
+W021,2026-11-13,Blueberry Muffin,3,units,Expiry
+W022,2026-11-16,Blueberry Muffin,3,units,Over-preparation
+W023,2026-09-20,Milk,0.26,L,Expiry
+W024,2026-09-10,Bread,1,loaves,Expiry
+W025,2026-11-07,Croissant,1,units,Preparation error
+W026,2026-11-15,Milk,1.0,L,Expiry
+W027,2026-11-15,Lemons,0.59,kg,Expiry
+W028,2026-11-30,Lemons,0.49,kg,Over-preparation
+W029,2026-10-03,Bread,1,loaves,Damaged
+W030,2026-09-02,Brownie,2,units,Damaged
+W031,2026-09-08,Cream,0.35,L,Preparation error
+W032,2026-09-23,Brownie,1,units,Preparation error
+W033,2026-11-14,Blueberry Muffin,3,units,Expiry
+W034,2026-09-20,Lemons,0.57,kg,Damaged
+W035,2026-09-16,Cream,0.81,L,Expiry
+W036,2026-11-27,Brownie,3,units,Preparation error
+W037,2026-11-28,Brownie,1,units,Damaged
+W038,2026-09-09,Blueberry Muffin,3,units,Damaged
+W039,2026-09-16,Lemons,0.69,kg,Preparation error
+W040,2026-09-18,Bread,3,loaves,Expiry
+W041,2026-09-27,Brownie,1,units,Damaged
+W042,2026-11-02,Lemons,0.7,kg,Expiry
+W043,2026-09-06,Bread,2,loaves,Over-preparation
+W044,2026-09-22,Bread,2,loaves,Damaged
+W045,2026-11-17,Croissant,1,units,Damaged
+W046,2026-09-18,Croissant,3,units,Preparation error
+W047,2026-11-08,Croissant,1,units,Over-preparation
+W048,2026-10-01,Croissant,2,units,Expiry
+W049,2026-09-17,Brownie,2,units,Damaged
+W050,2026-10-27,Brownie,3,units,Damaged
+W051,2026-11-02,Milk,0.84,L,Preparation error
+W052,2026-11-28,Blueberry Muffin,1,units,Expiry
+W053,2026-09-09,Bread,3,loaves,Expiry
+W054,2026-10-15,Blueberry Muffin,3,units,Damaged
+W055,2026-11-28,Milk,0.86,L,Damaged
+W056,2026-11-08,Milk,0.92,L,Expiry
+W057,2026-09-14,Croissant,2,units,Expiry
+W058,2026-09-18,Bread,3,loaves,Damaged
+W059,2026-10-03,Croissant,3,units,Over-preparation
+W060,2026-11-06,Bread,3,loaves,Expiry

@@ -3,12 +3,16 @@ import { Link, useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/layout/PageHeader.tsx'
 import { AnalyticsPage, ForecastingPage, InventoryPage, PurchasesPage, RecipesPage, ReportsPage, SettingsPage, SuppliersPage } from '@/pages/SamplePages.tsx'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
+import { FloorPage } from '@/pages/FloorPage.tsx'
+import { KitchenPage } from '@/pages/KitchenPage.tsx'
 import { MenuPage } from '@/pages/MenuPage.tsx'
 import { OrdersPage } from '@/pages/OrdersPage.tsx'
 import { PosPage } from '@/pages/PosPage.tsx'
 
 const pages: Record<string, ComponentType> = {
   pos: PosPage,
+  floor: FloorPage,
+  kitchen: KitchenPage,
   orders: OrdersPage,
   menu: MenuPage,
   inventory: InventoryPage,
