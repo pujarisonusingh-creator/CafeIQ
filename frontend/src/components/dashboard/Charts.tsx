@@ -31,7 +31,7 @@ export function RevenueChart({ data }: { data: { label: string; revenue: number 
           <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
           <YAxis tick={axisTick} axisLine={false} tickLine={false} width={64} tickFormatter={(value) => formatInr(Number(value))} />
           <Tooltip contentStyle={tooltipStyle} formatter={(value) => formatInr(Number(value ?? 0))} />
-          <Area type="monotone" dataKey="revenue" name="Collected" stroke="#f2552a" fill="#fff1ea" strokeWidth={1.75} />
+          <Area type="monotone" dataKey="revenue" name="Collected" stroke="#B6563B" fill="#F6E6DC" strokeWidth={1.75} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -55,7 +55,7 @@ export function OrdersChart({
           <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
           <YAxis tick={axisTick} axisLine={false} tickLine={false} width={32} />
           <Tooltip contentStyle={tooltipStyle} formatter={(value) => formatNumber(Number(value ?? 0))} />
-          <Bar dataKey={dataKey} name={name} fill="#f2552a" radius={[6, 6, 0, 0]} maxBarSize={28} />
+          <Bar dataKey={dataKey} name={name} fill="#B6563B" radius={[6, 6, 0, 0]} maxBarSize={28} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -97,7 +97,7 @@ export function ProjectionChart({
           <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={20} />
           <YAxis tick={axisTick} axisLine={false} tickLine={false} width={64} tickFormatter={(value) => formatInr(Number(value))} />
           <Tooltip contentStyle={tooltipStyle} formatter={(value) => (value == null ? '—' : formatInr(Number(value)))} />
-          <Line type="monotone" dataKey="actual" name="Actual" stroke="#f2552a" strokeWidth={1.75} dot={false} connectNulls={false} />
+          <Line type="monotone" dataKey="actual" name="Actual" stroke="#B6563B" strokeWidth={1.75} dot={false} connectNulls={false} />
           <Line type="monotone" dataKey="projected" name="Projected" stroke="#f6b39a" strokeWidth={1.75} strokeDasharray="4 4" dot={false} connectNulls />
         </LineChart>
       </ResponsiveContainer>
@@ -115,7 +115,7 @@ export function WeekBars({ data }: { data: { label: string; revenue: number; hig
           <Tooltip contentStyle={tooltipStyle} formatter={(value) => formatInr(Number(value ?? 0))} />
           <Bar dataKey="revenue" name="Collected" radius={[8, 8, 8, 8]} maxBarSize={36}>
             {data.map((row) => (
-              <Cell key={row.label} fill={row.highlight ? '#f2552a' : '#f3f4f6'} />
+              <Cell key={row.label} fill={row.highlight ? '#B6563B' : '#F3E6DE'} />
             ))}
           </Bar>
         </BarChart>

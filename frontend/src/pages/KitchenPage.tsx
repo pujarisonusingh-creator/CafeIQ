@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { BotanicalDecoration } from '@/components/brand/BotanicalDecoration.tsx'
 import { PageHeader } from '@/components/layout/PageHeader.tsx'
 import { TicketSheet } from '@/components/tickets/TicketSheet.tsx'
 import { Button } from '@/components/ui/button.tsx'
@@ -30,7 +31,10 @@ export function KitchenPage() {
       <PageHeader title="Kitchen" description="Pending, then preparing, then ready. Completing a ticket deducts the recipe once." />
       {printTicket ? <TicketSheet ticket={printTicket} kind="kot" /> : null}
       {active.length === 0 ? (
-        <p className="rounded-xl border border-line bg-cream px-4 py-8 text-sm text-muted">The pass is clear.</p>
+        <div className="rounded-2xl border border-line bg-cream px-4 py-8 text-sm text-muted">
+          <BotanicalDecoration variant="empty" />
+          <p className="mt-2">The pass is clear.</p>
+        </div>
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
           {active.map((ticket) => {

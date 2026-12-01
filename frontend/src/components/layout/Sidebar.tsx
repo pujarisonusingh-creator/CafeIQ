@@ -1,11 +1,25 @@
 import { X } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
+import { BrandIcon } from '@/components/brand/marks.tsx'
 import { navigation } from '@/config/navigation.ts'
 import { Button } from '@/components/ui/button.tsx'
 import { useWorkspace } from '@/contexts/WorkspaceContext.tsx'
 import { cn } from '@/lib/utils.ts'
 
 const serviceIds = ['overview', 'orders', 'floor', 'kitchen', 'menu', 'pos']
+const brandNav: Record<string, string> = {
+  overview: 'analytics',
+  floor: 'floor',
+  kitchen: 'kitchen',
+  orders: 'orders',
+  menu: 'menu',
+  pos: 'orders',
+  inventory: 'inventory',
+  staff: 'staff',
+  analytics: 'analytics',
+  reports: 'analytics',
+  settings: 'settings',
+}
 const labels: Record<string, string> = {
   overview: 'Dashboard',
   floor: 'Tables',
@@ -26,7 +40,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       <aside className={cn('fixed top-3 bottom-3 left-3 z-40 w-[220px] flex-col rounded-2xl border border-line bg-cream shadow-sm', open ? 'flex' : 'hidden lg:flex')}>
         <div className="flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-9 place-items-center rounded-xl bg-espresso text-cream">
+            <span className="grid size-9 place-items-center rounded-xl bg-espresso text-[#FAF5F0]">
               <svg viewBox="0 0 32 32" className="size-5" aria-hidden>
                 <path d="M10 13c1.4-2.6 1.2-4 .2-5.6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
                 <path d="M8.5 15.5h10.4v4.8a5.2 5.2 0 0 1-10.4 0v-4.8Z" fill="none" stroke="currentColor" strokeWidth="1.6" />
@@ -44,8 +58,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             <p className="px-2.5 pb-1 text-[11px] text-muted">Menu</p>
             <div className="space-y-1">
               {service.map((item) => (
-                <NavLink key={item.id} to={item.to} end={item.to === '/'} onClick={onClose} className={({ isActive }) => cn('flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium', isActive ? 'bg-espresso text-cream' : 'text-ink/80 hover:bg-canvas')}>
-                  <item.icon className="size-4 shrink-0" aria-hidden />
+                <NavLink key={item.id} to={item.to} end={item.to === '/'} onClick={onClose} className={({ isActive }) => cn('flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium', isActive ? 'bg-clay-soft text-espresso' : 'text-ink/80 hover:bg-canvas')}>
+                  {brandNav[item.id] ? <BrandIcon name={brandNav[item.id]} className="brand-icon size-[22px]" /> : <item.icon className="brand-icon size-[22px] shrink-0" aria-hidden />}
                   <span>{itemLabel(item.id, item.label)}</span>
                 </NavLink>
               ))}
@@ -55,8 +69,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             <p className="px-2.5 pb-1 text-[11px] text-muted">Others</p>
             <div className="space-y-1">
               {rest.map((item) => (
-                <NavLink key={item.id} to={item.to} end={item.to === '/'} onClick={onClose} className={({ isActive }) => cn('flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px]', isActive ? 'bg-espresso text-cream' : 'text-ink/70 hover:bg-canvas')}>
-                  <item.icon className="size-4 shrink-0" aria-hidden />
+                <NavLink key={item.id} to={item.to} end={item.to === '/'} onClick={onClose} className={({ isActive }) => cn('flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px]', isActive ? 'bg-clay-soft text-espresso' : 'text-ink/70 hover:bg-canvas')}>
+                  {brandNav[item.id] ? <BrandIcon name={brandNav[item.id]} className="brand-icon size-[22px]" /> : <item.icon className="brand-icon size-[22px] shrink-0" aria-hidden />}
                   <span>{item.label}</span>
                 </NavLink>
               ))}

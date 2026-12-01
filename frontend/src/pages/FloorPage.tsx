@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { BrandIcon } from '@/components/brand/marks.tsx'
 import { PageHeader } from '@/components/layout/PageHeader.tsx'
 import { statusLabel, useShift } from '@/contexts/ShiftContext.tsx'
 import { useWorkspace } from '@/contexts/WorkspaceContext.tsx'
@@ -24,6 +25,7 @@ export function FloorPage() {
           const href = table.id === 'Counter' ? '/pos?service=Counter' : `/pos?table=${table.id}`
           return (
             <Link key={table.id} to={href} className={cn('rounded-2xl border p-4 shadow-sm transition-colors hover:border-espresso', tone)}>
+              <BrandIcon name={table.id === 'Counter' ? 'counter' : 'floor'} className="mb-2 size-5 text-espresso" />
               <p className="font-serif text-2xl leading-none">{table.id}</p>
               <p className="mt-2 text-xs text-muted">{table.area}{table.id === 'Counter' ? '' : ` · ${table.seats} seats`}</p>
               <p className="mt-3 text-sm font-medium">{ticket ? statusLabel(ticket.status) : 'Available'}</p>
