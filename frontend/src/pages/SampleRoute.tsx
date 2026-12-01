@@ -3,11 +3,15 @@ import { Link, useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/layout/PageHeader.tsx'
 import { AnalyticsPage, ForecastingPage, InventoryPage, PurchasesPage, RecipesPage, ReportsPage, SettingsPage, SuppliersPage } from '@/pages/SamplePages.tsx'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
+import { CalendarPage } from '@/pages/CalendarPage.tsx'
 import { FloorPage } from '@/pages/FloorPage.tsx'
 import { KitchenPage } from '@/pages/KitchenPage.tsx'
+import { LoginPage } from '@/pages/LoginPage.tsx'
 import { MenuPage } from '@/pages/MenuPage.tsx'
+import { OnboardPage } from '@/pages/OnboardPage.tsx'
 import { OrdersPage } from '@/pages/OrdersPage.tsx'
 import { PosPage } from '@/pages/PosPage.tsx'
+import { StaffPage } from '@/pages/StaffPage.tsx'
 
 const pages: Record<string, ComponentType> = {
   pos: PosPage,
@@ -15,6 +19,10 @@ const pages: Record<string, ComponentType> = {
   kitchen: KitchenPage,
   orders: OrdersPage,
   menu: MenuPage,
+  calendar: CalendarPage,
+  staff: StaffPage,
+  onboard: OnboardPage,
+  login: LoginPage,
   inventory: InventoryPage,
   recipes: RecipesPage,
   suppliers: SuppliersPage,

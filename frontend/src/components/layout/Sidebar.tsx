@@ -2,75 +2,70 @@ import { X } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { navigation } from '@/config/navigation.ts'
 import { Button } from '@/components/ui/button.tsx'
-import { cafeProfile } from '@/data/cafeProfile.ts'
+import { useWorkspace } from '@/contexts/WorkspaceContext.tsx'
 import { cn } from '@/lib/utils.ts'
 
+const serviceIds = ['overview', 'orders', 'floor', 'kitchen', 'menu', 'pos']
+const labels: Record<string, string> = {
+  overview: 'Dashboard',
+  floor: 'Tables',
+  menu: 'Menu',
+}
+
+function itemLabel(id: string, label: string) {
+  return labels[id] ?? label
+}
+
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { workspace } = useWorkspace()
+  const service = serviceIds.flatMap((id) => navigation.filter((item) => item.id === id))
+  const rest = navigation.filter((item) => !serviceIds.includes(item.id))
   return (
     <>
-      {open ? (
-        <button
-          type="button"
-          aria-label="Close navigation"
-          className="fixed inset-0 z-30 bg-espresso/40 lg:hidden"
-          onClick={onClose}
-        />
-      ) : null}
-      <aside
-        className={cn(
-          'fixed inset-y-0 left-0 z-40 w-[232px] flex-col bg-espresso',
-          open ? 'flex' : 'hidden lg:flex',
-        )}
-      >
-        <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
+      {open ? <button type="button" aria-label="Close navigation" className="fixed inset-0 z-30 bg-ink/30 lg:hidden" onClick={onClose} /> : null}
+      <aside className={cn('fixed top-3 bottom-3 left-3 z-40 w-[220px] flex-col rounded-2xl border border-line bg-cream shadow-sm', open ? 'flex' : 'hidden lg:flex')}>
+        <div className="flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-7 place-items-center rounded-md bg-clay">
-              <svg viewBox="0 0 32 32" className="size-4" aria-hidden>
-                <path d="M7 12h12v6.2a6 6 0 0 1-12 0V12Z" fill="#FBF7F3" />
-                <path d="M19 14h2.6a2.4 2.4 0 0 1 0 4.8H19" fill="none" stroke="#FBF7F3" strokeWidth="1.8" />
+            <span className="grid size-9 place-items-center rounded-xl bg-espresso text-cream">
+              <svg viewBox="0 0 32 32" className="size-5" aria-hidden>
+                <path d="M10 13c1.4-2.6 1.2-4 .2-5.6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                <path d="M8.5 15.5h10.4v4.8a5.2 5.2 0 0 1-10.4 0v-4.8Z" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                <path d="M18.9 17h2.2a2.2 2.2 0 0 1 0 4.4h-2.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
             </span>
-            <div>
-              <p className="font-serif text-[15px] leading-none text-cream">CaféIQ</p>
-              <p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#e4d2cc]">Operations</p>
-            </div>
+            <p className="text-[15px] font-semibold tracking-tight">CaféIQ</p>
           </div>
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="text-cream hover:bg-espresso-soft lg:hidden"
-            aria-label="Close navigation"
-            onClick={onClose}
-          >
+          <Button type="button" size="icon" variant="ghost" className="lg:hidden" aria-label="Close navigation" onClick={onClose}>
             <X className="size-4" />
           </Button>
         </div>
-        <nav aria-label="Primary" className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
-          {navigation.map((item) => (
-            <NavLink
-              key={item.id}
-              to={item.to}
-              end={item.to === '/'}
-              onClick={onClose}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px]',
-                  isActive
-                    ? 'bg-espresso-soft text-cream shadow-[inset_2px_0_0_#d78567]'
-                    : 'text-[#f0e4df] hover:bg-espresso-soft hover:text-cream',
-                )
-              }
-            >
-              <item.icon className="size-4 shrink-0" aria-hidden />
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
+        <nav aria-label="Primary" className="flex-1 space-y-4 overflow-y-auto px-3 pb-3">
+          <div>
+            <p className="px-2.5 pb-1 text-[11px] text-muted">Menu</p>
+            <div className="space-y-1">
+              {service.map((item) => (
+                <NavLink key={item.id} to={item.to} end={item.to === '/'} onClick={onClose} className={({ isActive }) => cn('flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium', isActive ? 'bg-espresso text-cream' : 'text-ink/80 hover:bg-canvas')}>
+                  <item.icon className="size-4 shrink-0" aria-hidden />
+                  <span>{itemLabel(item.id, item.label)}</span>
+                </NavLink>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="px-2.5 pb-1 text-[11px] text-muted">Others</p>
+            <div className="space-y-1">
+              {rest.map((item) => (
+                <NavLink key={item.id} to={item.to} end={item.to === '/'} onClick={onClose} className={({ isActive }) => cn('flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px]', isActive ? 'bg-espresso text-cream' : 'text-ink/70 hover:bg-canvas')}>
+                  <item.icon className="size-4 shrink-0" aria-hidden />
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
+            </div>
+          </div>
         </nav>
-        <div className="border-t border-white/10 px-4 py-3">
-          <p className="text-[10px] uppercase tracking-[0.14em] text-[#e4d2cc]">Sample profile</p>
-          <p className="mt-1 text-sm text-cream">{cafeProfile.name}</p>
-          <p className="text-xs text-[#e4d2cc]">Replace for each café</p>
+        <div className="m-3 rounded-xl border border-line px-3 py-2.5">
+          <p className="text-sm font-medium">{workspace.owner}</p>
+          <p className="text-xs text-muted">{workspace.name}</p>
         </div>
       </aside>
     </>

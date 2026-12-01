@@ -1,50 +1,70 @@
+import { useEffect, useState } from 'react'
 import { PageHeader } from '@/components/layout/PageHeader.tsx'
+import { TicketSheet } from '@/components/tickets/TicketSheet.tsx'
 import { Button } from '@/components/ui/button.tsx'
-import { useShift } from '@/contexts/ShiftContext.tsx'
+import { statusLabel, useShift, type Ticket } from '@/contexts/ShiftContext.tsx'
 import { useStock } from '@/contexts/StockContext.tsx'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
 import { formatInr } from '@/lib/format.ts'
 
 export function KitchenPage() {
   useDocumentTitle('Kitchen')
-  const { tickets, markReady, settle } = useShift()
+  const { tickets, advance, toggleLine } = useShift()
   const { deductSettledTicket } = useStock()
-  const active = tickets.filter((ticket) => ticket.status !== 'settled')
+  const [now, setNow] = useState(() => Date.now())
+  const [printTicket, setPrintTicket] = useState<Ticket | null>(null)
+  const active = tickets.filter((ticket) => ticket.status === 'pending' || ticket.status === 'preparing' || ticket.status === 'ready')
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  function next(ticket: Ticket) {
+    if (ticket.status === 'ready') deductSettledTicket(ticket)
+    advance(ticket.id)
+  }
 
   return (
     <div className="min-w-0 space-y-5">
-      <PageHeader
-        title="Kitchen"
-        description="Tickets fired from Point of Sale in this browser. Marking a ticket ready tells the floor it can be served. There is no printer and nothing is stored on a server."
-      />
+      <PageHeader title="Kitchen" description="Pending, then preparing, then ready. Completing a ticket deducts the recipe once." />
+      {printTicket ? <TicketSheet ticket={printTicket} kind="kot" /> : null}
       {active.length === 0 ? (
-        <p className="rounded-lg border border-line bg-cream px-4 py-6 text-sm text-muted">No open tickets. Send one from Point of Sale.</p>
+        <p className="rounded-xl border border-line bg-cream px-4 py-8 text-sm text-muted">The pass is clear.</p>
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
-          {active.map((ticket) => (
-            <article key={ticket.id} className="rounded-lg border border-line bg-cream p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-medium">{ticket.id}</h2>
-                  <p className="text-xs text-muted">{ticket.at} · {ticket.service}{ticket.tableId ? ` · ${ticket.tableId}` : ''} · {ticket.payment}</p>
+          {active.map((ticket) => {
+            const minutes = Math.max(0, Math.floor((now - new Date(ticket.createdAt).getTime()) / 60000))
+            return (
+              <article key={ticket.id} className="rounded-2xl border border-line bg-cream p-4 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-medium">{ticket.id}</h2>
+                    <p className="text-xs text-muted">{ticket.service}{ticket.tableId ? ` · ${ticket.tableId}` : ''} · {minutes} min</p>
+                  </div>
+                  <p className="text-sm font-medium">{statusLabel(ticket.status)}</p>
                 </div>
-                <p className="text-sm font-medium">{ticket.status === 'ready' ? 'Ready' : 'Fired'}</p>
-              </div>
-              <ul className="mt-3 space-y-1 text-sm">
-                {ticket.lines.map((line) => (
-                  <li key={`${line.name}-${line.size}-${line.addons}`} className="flex justify-between gap-3">
-                    <span>{line.qty} × {line.name} <span className="text-muted">{line.size}{line.addons ? ` · ${line.addons}` : ''}</span></span>
-                    <span className="tabular-nums">{formatInr(line.amount)}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-sm">Total {formatInr(ticket.total)} <span className="text-xs text-muted">including the sample tax split</span></p>
-              <div className="mt-3 flex gap-2">
-                <Button type="button" variant="primary" onClick={() => markReady(ticket.id)} disabled={ticket.status !== 'kitchen'}>Mark ready</Button>
-                <Button type="button" onClick={() => { deductSettledTicket(ticket); settle(ticket.id) }}>Settle</Button>
-              </div>
-            </article>
-          ))}
+                <ul className="mt-3 space-y-2 text-sm">
+                  {ticket.lines.map((line, index) => (
+                    <li key={`${line.itemId}-${index}`}>
+                      <button type="button" onClick={() => toggleLine(ticket.id, index)} className="flex w-full items-center justify-between gap-3 text-left">
+                        <span className={line.ready ? 'text-muted line-through' : ''}>{line.qty} × {line.name}</span>
+                        <span className="text-xs text-muted">{line.ready ? 'Done' : 'Open'}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {ticket.notes ? <p className="mt-3 text-xs">Note: {ticket.notes}</p> : null}
+                <p className="mt-3 text-sm tabular-nums">{formatInr(ticket.total)}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button type="button" variant="primary" onClick={() => next(ticket)}>
+                    {ticket.status === 'pending' ? 'Start' : ticket.status === 'preparing' ? 'Mark ready' : 'Complete'}
+                  </Button>
+                  <Button type="button" onClick={() => { setPrintTicket(ticket); window.setTimeout(() => window.print(), 50) }}>Print KOT</Button>
+                </div>
+              </article>
+            )
+          })}
         </div>
       )}
     </div>

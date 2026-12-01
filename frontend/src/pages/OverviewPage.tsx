@@ -1,122 +1,205 @@
-import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
+import { ArrowUpRight, Cake, Coffee, Croissant, CupSoda, Sandwich, type LucideIcon } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { OrdersChart, ProductChart, RevenueChart } from '@/components/dashboard/Charts.tsx'
-import { PageHeader } from '@/components/layout/PageHeader.tsx'
+import { WeekBars } from '@/components/dashboard/Charts.tsx'
+import { OrderDialog, type OrderDetail } from '@/components/orders/OrderDialog.tsx'
 import { Badge } from '@/components/ui/badge.tsx'
-import { Card, CardBody, CardHeader } from '@/components/ui/card.tsx'
-import { cafe } from '@/data/cafeDataset.ts'
+import { statusLabel, useShift } from '@/contexts/ShiftContext.tsx'
+import { useStock } from '@/contexts/StockContext.tsx'
+import { useWorkspace } from '@/contexts/WorkspaceContext.tsx'
+import { cafe, type CafeOrder } from '@/data/cafeDataset.ts'
+import { floorPlan } from '@/data/floor.ts'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
-import { formatDay, formatDelta, formatInr, formatNumber } from '@/lib/format.ts'
-import { cn } from '@/lib/utils.ts'
+import { formatInr, formatNumber } from '@/lib/format.ts'
+
+const icons: Record<string, LucideIcon> = {
+  Coffee,
+  'Cold Beverages': CupSoda,
+  Tea: CupSoda,
+  Snacks: Sandwich,
+  Bakery: Croissant,
+  Desserts: Cake,
+  Extras: Coffee,
+}
 
 export function OverviewPage() {
-  useDocumentTitle('Overview')
-  const recent = cafe.daily.slice(-30).map((row) => ({ label: formatDay(row.date), revenue: row.revenue, orders: row.orders }))
-  const categoryMax = cafe.categories[0]?.revenue ?? 1
-  const alerts = cafe.stock.filter((row) => row.status !== 'Healthy')
-  const wasteQty = cafe.wasteRows.reduce((sum, row) => sum + row.quantity, 0)
+  useDocumentTitle('Dashboard')
+  const { workspace } = useWorkspace()
+  const { tickets, cancel, complete } = useShift()
+  const { deductSettledTicket } = useStock()
+  const [detail, setDetail] = useState<OrderDetail | null>(null)
+  const open = tickets.filter((ticket) => ticket.status !== 'completed' && ticket.status !== 'cancelled')
+  const pending = open.filter((ticket) => ticket.status === 'pending').length
+  const preparing = open.filter((ticket) => ticket.status === 'preparing' || ticket.status === 'ready').length
+  const occupied = new Set(open.map((ticket) => ticket.tableId).filter(Boolean))
+  const tables = floorPlan.filter((table) => table.id === 'Counter' || Number(String(table.id).slice(1)) <= workspace.tables)
+  const available = tables.filter((table) => !occupied.has(table.id)).length
+  const week = cafe.daily.slice(-7)
+  const weekOrders = week.reduce((sum, day) => sum + day.orders, 0)
+  const weekRevenue = week.reduce((sum, day) => sum + day.revenue, 0)
+  const bars = week.map((day, index) => ({
+    label: shortDay(day.date),
+    revenue: day.revenue,
+    highlight: index === week.length - 1,
+  }))
+  const activity = [...tickets.slice(0, 3).map((ticket) => ({ id: ticket.id, title: statusLabel(ticket.status), meta: `${ticket.service}${ticket.tableId ? ` · ${ticket.tableId}` : ''}`, total: ticket.total, tone: ticket.status === 'completed' ? 'sage' as const : 'warning' as const, detail: fromTicket(ticket) })),
+    ...cafe.completed.slice(-4).reverse().map((order) => ({ id: order.id, title: 'Completed', meta: `${order.service} · ${order.payment}`, total: order.total, tone: 'sage' as const, detail: fromOrder(order) }))]
+  const dishes = cafe.products.slice(0, 5)
+
+  function settle() {
+    if (!detail?.ticket) return
+    deductSettledTicket(detail.ticket)
+    complete(detail.ticket.id)
+    setDetail(null)
+  }
 
   return (
-    <div className="min-w-0 space-y-5">
-      <PageHeader
-        title="Overview"
-        description={`${cafe.label}. ${cafe.dateMin} to ${cafe.dateMax}. ${formatNumber(cafe.completedCount)} completed orders.`}
-      />
-      <div className="rounded-lg border border-line bg-sage-soft px-4 py-3 text-sm leading-relaxed">
-        Figures are calculated from the synthetic café files in <span className="font-medium">datasets/sample_cafe</span>. They are not a real café’s books. Collected total is the file’s <span className="font-medium">total_inr</span> on completed orders. Estimated gross profit is subtotal minus discount minus <span className="font-medium">estimated_unit_cost_inr</span>, so tax is not treated as profit.{' '}
-        <Link className="font-medium underline decoration-line underline-offset-2" to="/menu">Menu</Link>
-        {' and '}
-        <Link className="font-medium underline decoration-line underline-offset-2" to="/pos">Point of Sale</Link>
-        {' use the same menu file.'}
-      </div>
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label={`Collected ${formatDay(cafe.todayDate)}`} value={formatInr(cafe.today.revenue)} delta={cafe.revenueDelta} caption="vs the previous day" />
-        <Kpi label="Orders that day" value={formatNumber(cafe.today.orders)} delta={cafe.ordersDelta} caption="vs the previous day" />
-        <Kpi label="Average order" value={formatInr(cafe.today.aov)} delta={cafe.aovDelta} caption="collected total / orders" />
-        <Kpi label="Estimated gross profit" value={formatInr(cafe.today.estimatedProfit)} delta={cafe.profitDelta} caption="before tax, estimated cost" />
+    <div className="min-w-0 space-y-4">
+      <header className="flex items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+          <p className="text-sm text-muted">{workspace.name}</p>
+        </div>
+      </header>
+      <section className="grid gap-3 lg:grid-cols-3">
+        <Stat to="/orders" label="Pending orders" value={formatNumber(pending)} note={pending === 0 ? 'None waiting' : 'Waiting to start'} />
+        <Stat to="/kitchen" label="Orders in progress" value={formatNumber(preparing)} note="Preparing or ready" />
+        <Stat to="/floor" label="Available tables" value={`${available}/${tables.length}`} note="Open seats, including the counter" />
       </section>
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-4">
-          <Card>
-            <CardHeader title="Collected total" description="Last 30 dates in the sample. Each point is the sum of completed order totals." />
-            <CardBody>
-              <RevenueChart data={recent} />
-            </CardBody>
-          </Card>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader title="Orders" description="Completed orders on those same dates." />
-              <CardBody className="pt-2">
-                <OrdersChart data={recent.map((row) => ({ label: row.label, units: row.orders }))} name="Orders" />
-              </CardBody>
-            </Card>
-            <Card>
-              <CardHeader title="Top products" description="Line totals from completed orders, full sample." />
-              <CardBody className="pt-2">
-                <ProductChart data={cafe.products.slice(0, 6).map((item) => ({ name: item.name, revenue: item.revenue }))} />
-              </CardBody>
-            </Card>
+      <section className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.8fr)]">
+        <article className="rounded-2xl border border-line bg-cream p-4 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">Collected total</h2>
+              <p className="text-xs text-muted">Last 7 dates in the sample</p>
+            </div>
+            <p className="text-sm font-medium tabular-nums">{formatInr(weekRevenue)}</p>
           </div>
-          <Card>
-            <CardHeader title="Category sales" description="Sum of line totals. A line total does not include the order-level discount." />
-            <CardBody className="space-y-3">
-              {cafe.categories.map((category) => (
-                <div key={category.name}>
-                  <div className="flex items-baseline justify-between gap-3 text-sm">
-                    <span>{category.name}</span>
-                    <span className="tabular-nums text-muted">{formatInr(category.revenue)} · {formatNumber(category.quantity)}</span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 rounded-full bg-canvas">
-                    <div className="h-1.5 rounded-full bg-clay" style={{ width: `${Math.max(4, (category.revenue / categoryMax) * 100)}%` }} />
-                  </div>
-                </div>
-              ))}
-            </CardBody>
-          </Card>
-        </div>
-        <div className="space-y-4">
-          <Card>
-            <CardHeader title="How the day is built" />
-            <CardBody className="space-y-3 pt-2 text-sm">
-              <p>{formatNumber(cafe.today.orders)} completed orders on {cafe.todayDate}. Average collected total {formatInr(cafe.today.aov)}.</p>
-              <p>The full sample averages {formatNumber(cafe.period.orders / cafe.daily.length)} orders a day and {formatInr(cafe.period.revenue / cafe.daily.length)} collected. Those are counts from the file, not a target.</p>
-              <p>{cafe.categories[0]?.name} leads category line sales at {formatInr(cafe.categories[0]?.revenue ?? 0)}.</p>
-              <p>Waste log: {formatNumber(cafe.wasteRows.length)} rows. Quantity sum {wasteQty.toFixed(2)} across mixed units, so that sum is not one stock figure.</p>
-            </CardBody>
-          </Card>
-          <Card>
-            <CardHeader title="Stock alerts" description="Opening stock minus recipe use on completed orders minus waste. No receipt file, so most balances are short." />
-            <CardBody className="space-y-3 pt-2">
-              {alerts.slice(0, 6).map((row) => (
-                <div key={row.name} className="flex items-start justify-between gap-3 border-t border-line pt-3 text-sm first:border-t-0 first:pt-0">
-                  <div>
-                    <p className="font-medium">{row.name}</p>
-                    <p className="text-xs text-muted">{row.onHand.toFixed(2)} {row.unit} · reorder {row.reorder}</p>
-                  </div>
-                  <Badge tone={row.status === 'Healthy' ? 'neutral' : 'warning'}>{row.status}</Badge>
-                </div>
-              ))}
-              <Link to="/inventory" className="inline-block text-xs font-medium underline decoration-line underline-offset-2">Open inventory</Link>
-            </CardBody>
-          </Card>
-        </div>
-      </div>
+          <WeekBars data={bars} />
+        </article>
+        <article className="rounded-2xl border border-line bg-cream p-4 shadow-sm">
+          <h2 className="font-semibold">This week</h2>
+          <div className="mt-3 space-y-2">
+            <Mini to="/orders" label="Orders" value={formatNumber(weekOrders)} />
+            <Mini to="/orders" label="Collected" value={formatInr(weekRevenue)} />
+            <Mini to="/orders" label="Average order" value={formatInr(weekOrders ? weekRevenue / weekOrders : 0)} />
+          </div>
+        </article>
+      </section>
+      <section className="grid items-start gap-3 lg:grid-cols-2">
+        <article className="rounded-2xl border border-line bg-cream p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold">Recent orders</h2>
+            <Link to="/orders" className="text-muted hover:text-ink" aria-label="Open orders"><ArrowUpRight className="size-4" /></Link>
+          </div>
+          <ul className="mt-3 divide-y divide-line">
+            {activity.slice(0, 5).map((row) => (
+              <li key={`${row.id}-${row.meta}`}>
+                <button type="button" onClick={() => setDetail(row.detail)} className="flex w-full items-center gap-3 py-3 text-left">
+                  <DishMark category="Coffee" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium">{row.title}</span>
+                    <span className="block truncate text-xs text-muted">{formatInr(row.total)} · {row.id}</span>
+                  </span>
+                  <Badge tone={row.tone}>{row.title}</Badge>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </article>
+        <article className="rounded-2xl border border-line bg-cream p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold">Top drinks and dishes</h2>
+            <Link to="/menu" className="text-xs text-muted">Full sample</Link>
+          </div>
+          <ul className="mt-3 space-y-3">
+            {dishes.map((dish) => (
+              <li key={dish.id} className="flex items-center gap-3">
+                <DishMark category={dish.category} />
+                <span className="min-w-0 flex-1 text-sm">{dish.name}</span>
+                <span className="text-sm font-medium tabular-nums">{formatNumber(dish.quantity)}</span>
+                <span className="w-12 text-xs text-muted">sold</span>
+              </li>
+            ))}
+          </ul>
+        </article>
+      </section>
+      {detail ? (
+        <OrderDialog
+          order={detail}
+          onClose={() => setDetail(null)}
+          onCancel={detail.live ? () => { cancel(detail.id); setDetail(null) } : undefined}
+          onSettle={detail.live ? settle : undefined}
+        />
+      ) : null}
     </div>
   )
 }
 
-function Kpi({ label, value, delta, caption }: { label: string; value: string; delta: number | null; caption: string }) {
-  const Icon = delta === null ? Minus : delta >= 0 ? ArrowUpRight : ArrowDownRight
-  const tone = delta === null ? 'text-muted' : delta >= 0 ? 'text-ok' : 'text-danger'
+function Stat({ to, label, value, note }: { to: string; label: string; value: string; note: string }) {
   return (
-    <article className="rounded-lg border border-line bg-cream px-3.5 py-3">
-      <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted">{label}</p>
-      <p className="mt-2 text-[1.35rem] leading-none font-medium tracking-tight tabular-nums">{value}</p>
-      <p className={cn('mt-2 flex items-center gap-1 text-xs', tone)}>
-        <Icon className="size-3.5" aria-hidden />
-        <span>{formatDelta(delta)}</span>
-        <span className="text-muted">{caption}</span>
-      </p>
-    </article>
+    <Link to={to} className="rounded-2xl border border-line bg-cream p-4 shadow-sm transition-colors hover:border-espresso/40">
+      <span className="flex items-center justify-between text-sm text-muted">{label}<ArrowUpRight className="size-4" /></span>
+      <span className="mt-3 block text-3xl font-semibold tracking-tight tabular-nums">{value}</span>
+      <span className="mt-1 block text-xs text-muted">{note}</span>
+    </Link>
   )
+}
+
+function Mini({ to, label, value }: { to: string; label: string; value: string }) {
+  return (
+    <Link to={to} className="flex items-center justify-between rounded-xl bg-canvas px-3 py-3 text-sm hover:bg-clay-soft">
+      <span>{label}</span>
+      <span className="font-medium tabular-nums">{value}</span>
+    </Link>
+  )
+}
+
+function DishMark({ category }: { category: string }) {
+  const Icon = icons[category] ?? Coffee
+  return (
+    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-clay-soft text-espresso">
+      <Icon className="size-4" aria-hidden />
+    </span>
+  )
+}
+
+function shortDay(iso: string) {
+  const [year, month, day] = iso.split('-').map(Number)
+  return new Date(year, month - 1, day).toLocaleDateString('en-GB', { weekday: 'short' })
+}
+
+function fromOrder(order: CafeOrder): OrderDetail {
+  return {
+    id: order.id,
+    at: order.at,
+    service: order.service,
+    tableId: null,
+    payment: order.payment,
+    status: 'Completed',
+    lines: order.lines.map((line) => ({ name: line.name, qty: line.quantity, amount: line.lineTotal, itemId: line.itemId })),
+    subtotal: order.subtotal,
+    discount: order.discount,
+    tax: order.tax,
+    total: order.total,
+    live: false,
+  }
+}
+
+function fromTicket(ticket: ReturnType<typeof useShift>['tickets'][number]): OrderDetail {
+  return {
+    id: ticket.id,
+    at: ticket.at,
+    service: ticket.service,
+    tableId: ticket.tableId,
+    payment: ticket.payment,
+    status: statusLabel(ticket.status),
+    lines: ticket.lines.map((line) => ({ name: line.name, qty: line.qty, amount: line.amount, itemId: line.itemId })),
+    subtotal: ticket.subtotal,
+    discount: ticket.discount,
+    tax: ticket.cgst + ticket.sgst,
+    total: ticket.total,
+    live: ticket.status !== 'completed' && ticket.status !== 'cancelled',
+    ticket,
+  }
 }

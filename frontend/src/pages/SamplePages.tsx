@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button.tsx'
 import { Input } from '@/components/ui/input.tsx'
 import { useStock, type PoStatus } from '@/contexts/StockContext.tsx'
 import { cafe, recipesFor, windowOf } from '@/data/cafeDataset.ts'
-import { cafeProfile } from '@/data/cafeProfile.ts'
+import { useWorkspace } from '@/contexts/WorkspaceContext.tsx'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
 import { formatDay, formatInr, formatNumber } from '@/lib/format.ts'
 import { cn } from '@/lib/utils.ts'
@@ -295,17 +295,18 @@ export function ReportsPage() {
 
 export function SettingsPage() {
   useDocumentTitle('Settings')
+  const { workspace } = useWorkspace()
   return (
     <div className="min-w-0 space-y-5">
-      <PageHeader title="Settings" description="Sample profile and palette. Nothing on this page is saved." />
+      <PageHeader title="Settings" description="The workspace name and tax are saved in this browser from Add café." />
       <section className="grid gap-4 lg:grid-cols-2">
         <article className="rounded-lg border border-line bg-cream p-4 text-sm">
           <h2 className="font-medium">Café profile</h2>
           <dl className="mt-3 space-y-2">
-            <Setting label="Name" value={cafeProfile.name} />
-            <Setting label="City" value={cafeProfile.city} />
-            <Setting label="Currency" value={cafeProfile.currency} />
-            <Setting label="Sample tax" value={`${(cafeProfile.taxRate * 100).toFixed(0)}% on the counter ticket`} />
+            <Setting label="Name" value={workspace.name} />
+            <Setting label="Address" value={workspace.address} />
+            <Setting label="Currency" value="INR" />
+            <Setting label="Sample tax" value={`${(workspace.taxRate * 100).toFixed(0)}% on the counter ticket`} />
             <Setting label="Dataset" value={cafe.label} />
           </dl>
           <p className="mt-3 text-xs leading-relaxed text-muted">There is no Firebase project in this build. Orders in the sample stay in the CSV. Tickets you settle stay in this browser.</p>
