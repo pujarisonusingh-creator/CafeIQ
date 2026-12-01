@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { PageHeader } from '@/components/layout/PageHeader.tsx'
 import { Input } from '@/components/ui/input.tsx'
+import { BrandIcon, categoryIcon } from '@/components/brand/marks.tsx'
 import { cafe, recipesFor } from '@/data/cafeDataset.ts'
 import { recipeGuides, type RecipeGuide } from '@/data/recipeGuide.ts'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
@@ -73,7 +74,7 @@ export function MenuPage() {
         </ul>
         {item && guide ? (
           <article className="rounded-2xl border border-line bg-cream p-4 shadow-sm">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-muted">{item.category}</p>
+            <p className="flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-muted"><BrandIcon name={categoryIcon(item.category)} className="size-4" />{item.category}</p>
             <h2 className="mt-1 font-serif text-2xl">{item.name}</h2>
             <dl className="mt-4 grid gap-3 sm:grid-cols-3">
               <Metric label="Selling price" value={formatInr(price)} />

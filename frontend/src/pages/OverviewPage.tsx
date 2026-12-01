@@ -1,4 +1,6 @@
-import { ArrowUpRight, Cake, Coffee, Croissant, CupSoda, Sandwich, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
+import { BotanicalDecoration } from '@/components/brand/BotanicalDecoration.tsx'
+import { BrandIcon, categoryIcon } from '@/components/brand/marks.tsx'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { WeekBars } from '@/components/dashboard/Charts.tsx'
@@ -11,16 +13,6 @@ import { cafe, type CafeOrder } from '@/data/cafeDataset.ts'
 import { floorPlan } from '@/data/floor.ts'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
 import { formatInr, formatNumber } from '@/lib/format.ts'
-
-const icons: Record<string, LucideIcon> = {
-  Coffee,
-  'Cold Beverages': CupSoda,
-  Tea: CupSoda,
-  Snacks: Sandwich,
-  Bakery: Croissant,
-  Desserts: Cake,
-  Extras: Coffee,
-}
 
 export function OverviewPage() {
   useDocumentTitle('Dashboard')
@@ -55,11 +47,11 @@ export function OverviewPage() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <header className="flex items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted">{workspace.name}</p>
-        </div>
+      <header className="relative overflow-hidden">
+        <BotanicalDecoration variant="branch" hideOnMobile className="absolute top-0 right-0 opacity-90" />
+        <h1 className="font-serif text-2xl tracking-tight">Dashboard</h1>
+        <p className="text-sm text-muted">{workspace.name}</p>
+        <BotanicalDecoration variant="divider" className="mt-3" />
       </header>
       <section className="grid gap-3 lg:grid-cols-3">
         <Stat to="/orders" label="Pending orders" value={formatNumber(pending)} note={pending === 0 ? 'None waiting' : 'Waiting to start'} />
@@ -156,10 +148,9 @@ function Mini({ to, label, value }: { to: string; label: string; value: string }
 }
 
 function DishMark({ category }: { category: string }) {
-  const Icon = icons[category] ?? Coffee
   return (
     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-clay-soft text-espresso">
-      <Icon className="size-4" aria-hidden />
+      <BrandIcon name={categoryIcon(category)} className="size-4" />
     </span>
   )
 }

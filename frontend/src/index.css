@@ -3,17 +3,17 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Playfair Display", ui-serif, Georgia, serif;
-  --color-canvas: #f3f4f6;
-  --color-cream: #ffffff;
-  --color-ink: #1c1c1c;
-  --color-espresso: #f2552a;
-  --color-espresso-soft: #de4a22;
-  --color-clay: #f2552a;
-  --color-clay-soft: #fff1ea;
-  --color-sage: #8b919a;
-  --color-sage-soft: #e8f8ee;
-  --color-line: #eceff3;
-  --color-muted: #8b919a;
+  --color-canvas: #faf5f0;
+  --color-cream: #fffdfc;
+  --color-ink: #35241e;
+  --color-espresso: #7c3224;
+  --color-espresso-soft: #9e472a;
+  --color-clay: #b6563b;
+  --color-clay-soft: #f6e6dc;
+  --color-sage: #c57457;
+  --color-sage-soft: #f8ebe4;
+  --color-line: #eadfd6;
+  --color-muted: #8a655c;
   --color-warning: #a16207;
   --color-warning-soft: #fff6d8;
   --color-danger: #b42318;
@@ -59,4 +59,28 @@ body {
 
 #root {
   min-height: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .botanical-float {
+    animation: cafeiq-float 7s ease-in-out infinite;
+  }
+
+  .brand-icon {
+    transition: transform 180ms ease;
+  }
+
+  a:hover .brand-icon {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes cafeiq-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
 }

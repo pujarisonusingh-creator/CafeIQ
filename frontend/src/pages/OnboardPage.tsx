@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { BotanicalDecoration, type BotanicalVariant } from '@/components/brand/BotanicalDecoration.tsx'
 import { PageHeader } from '@/components/layout/PageHeader.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { Input } from '@/components/ui/input.tsx'
@@ -7,6 +8,7 @@ import { useWorkspace, type Workspace } from '@/contexts/WorkspaceContext.tsx'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
 
 const steps = ['Café', 'Hours and tax', 'Floor']
+const scenes: BotanicalVariant[] = ['storefront', 'machine', 'seating']
 
 export function OnboardPage() {
   useDocumentTitle('Add café')
@@ -21,6 +23,7 @@ export function OnboardPage() {
 
   return (
     <div className="mx-auto min-w-0 max-w-xl space-y-5">
+      <BotanicalDecoration variant={scenes[step]} className="opacity-90" />
       <PageHeader title="Add café" description={`Step ${step + 1} of ${steps.length}. ${steps[step]}.`} />
       <div className="flex gap-2">
         {steps.map((label, index) => (

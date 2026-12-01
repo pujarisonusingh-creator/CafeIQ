@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { PageHeader } from '@/components/layout/PageHeader.tsx'
 import { Input } from '@/components/ui/input.tsx'
+import { BotanicalDecoration } from '@/components/brand/BotanicalDecoration.tsx'
 import { OrderDialog, type OrderDetail } from '@/components/orders/OrderDialog.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { statusLabel, useShift } from '@/contexts/ShiftContext.tsx'
@@ -77,6 +78,14 @@ export function OrdersPage() {
             </tr>
           </thead>
           <tbody>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-3 py-8 text-sm text-muted">
+                  <BotanicalDecoration variant="empty" />
+                  <p className="mt-2">No orders match this search.</p>
+                </td>
+              </tr>
+            ) : null}
             {rows.map((order) => (
               <tr key={order.id} className="cursor-pointer border-t border-line hover:bg-canvas" onClick={() => setSelected(fromOrder(order))}>
                 <td className="px-3 py-2">{order.id}</td>
