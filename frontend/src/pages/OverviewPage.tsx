@@ -3,16 +3,17 @@ import { BotanicalDecoration } from '@/components/brand/BotanicalDecoration.tsx'
 import { BrandIcon, categoryIcon } from '@/components/brand/marks.tsx'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { WeekBars } from '@/components/dashboard/Charts.tsx'
+import { ForecastCompareChart, ForwardChart, WeekBars } from '@/components/dashboard/Charts.tsx'
 import { OrderDialog, type OrderDetail } from '@/components/orders/OrderDialog.tsx'
 import { Badge } from '@/components/ui/badge.tsx'
+import { Button } from '@/components/ui/button.tsx'
 import { statusLabel, useShift } from '@/contexts/ShiftContext.tsx'
 import { useStock } from '@/contexts/StockContext.tsx'
 import { useWorkspace } from '@/contexts/WorkspaceContext.tsx'
 import { cafe, type CafeOrder } from '@/data/cafeDataset.ts'
 import { floorPlan } from '@/data/floor.ts'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
-import { formatInr, formatNumber } from '@/lib/format.ts'
+import { formatDay, formatDecimal, formatInr, formatNumber } from '@/lib/format.ts'
 
 export function OverviewPage() {
   useDocumentTitle('Dashboard')
@@ -20,6 +21,7 @@ export function OverviewPage() {
   const { tickets, cancel, complete } = useShift()
   const { deductSettledTicket } = useStock()
   const [detail, setDetail] = useState<OrderDetail | null>(null)
+  const [showPrediction, setShowPrediction] = useState(false)
   const open = tickets.filter((ticket) => ticket.status !== 'completed' && ticket.status !== 'cancelled')
   const pending = open.filter((ticket) => ticket.status === 'pending').length
   const preparing = open.filter((ticket) => ticket.status === 'preparing' || ticket.status === 'ready').length
@@ -51,6 +53,12 @@ export function OverviewPage() {
         <BotanicalDecoration variant="branch" hideOnMobile className="absolute top-0 right-0 opacity-90" />
         <h1 className="font-serif text-2xl tracking-tight">Dashboard</h1>
         <p className="text-sm text-muted">{workspace.name}</p>
+        <div className="mt-3">
+          <Button type="button" variant="primary" aria-expanded={showPrediction} onClick={() => setShowPrediction((open) => !open)}>
+            {showPrediction ? 'Hide prediction' : 'See prediction'}
+          </Button>
+        </div>
+        {showPrediction ? <PredictionPanel /> : null}
         <BotanicalDecoration variant="divider" className="mt-3" />
       </header>
       <section className="grid gap-3 lg:grid-cols-3">
@@ -124,6 +132,66 @@ export function OverviewPage() {
           onSettle={detail.live ? settle : undefined}
         />
       ) : null}
+    </div>
+  )
+}
+
+function PredictionPanel() {
+  const model = cafe.forecast
+  const holdout = model.holdoutChart.map((row) => ({
+    label: formatDay(row.date),
+    actual: row.actual,
+    weekday: row.baseline,
+    line: row.linear,
+  }))
+  const forward = model.forward.map((row) => ({
+    label: formatDay(row.date),
+    predicted: row.predicted,
+  }))
+  const r2 = model.chosen.r2 === null ? 'unavailable' : formatDecimal(model.chosen.r2, 3)
+
+  return (
+    <div className="mt-4 space-y-4 rounded-2xl border border-line bg-cream p-4 shadow-sm">
+      <div>
+        <h2 className="font-semibold">Daily revenue prediction</h2>
+        <p className="mt-1 text-sm text-muted">Sample café orders only. The last {model.holdoutDays} days were hidden. The earlier {model.trainDays} days were used to build the guess.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Score title="Weekday average" mae={model.baseline.mae} rmse={model.baseline.rmse} r2={model.baseline.r2} chosen={model.chosenName === 'Weekday average'} />
+        <Score title="Straight line" mae={model.linear.mae} rmse={model.linear.rmse} r2={model.linear.r2} chosen={model.chosenName === 'Straight line'} />
+      </div>
+      <div>
+        <h3 className="text-sm font-medium">Hidden days: actual total and both guesses</h3>
+        <ForecastCompareChart data={holdout} />
+      </div>
+      <p className="text-sm leading-relaxed text-muted">
+        Each rule guessed the collected total for every hidden day. MAE is the typical miss in rupees. The weekday average missed by {formatInr(model.baseline.mae)}. The straight line missed by {formatInr(model.linear.mae)}. The smaller miss is the {model.chosenName}, so that rule is the one kept. Its holdout R² is {r2}. The series is {cafe.daily.length} days long, so a larger model is not used: a new rule belongs here only if its miss on these same {model.holdoutDays} days is smaller than {formatInr(model.chosen.mae)}.
+      </p>
+      <div>
+        <h3 className="text-sm font-medium">Next 7 days after {cafe.dateMax}, using the {model.chosenName}</h3>
+        <ForwardChart data={forward} />
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          {model.forward.map((row) => (
+            <li key={row.date} className="flex justify-between rounded-xl bg-canvas px-3 py-2 text-sm">
+              <span>{formatDay(row.date)}</span>
+              <span className="font-medium tabular-nums">{formatInr(row.predicted)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+function Score({ title, mae, rmse, r2, chosen }: { title: string; mae: number; rmse: number; r2: number | null; chosen: boolean }) {
+  return (
+    <div className={`rounded-xl px-3 py-3 ${chosen ? 'bg-clay-soft' : 'bg-canvas'}`}>
+      <p className="text-sm font-medium">{title}{chosen ? ' · kept' : ''}</p>
+      <dl className="mt-2 space-y-1 text-sm">
+        <div className="flex justify-between gap-3"><dt className="text-muted">MAE</dt><dd className="tabular-nums">{formatInr(mae)}</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-muted">RMSE</dt><dd className="tabular-nums">{formatInr(rmse)}</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-muted">R²</dt><dd className="tabular-nums">{r2 === null ? 'Unavailable' : formatDecimal(r2, 3)}</dd></div>
+      </dl>
     </div>
   )
 }
