@@ -5,6 +5,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -99,6 +100,45 @@ export function ProjectionChart({
           <Tooltip contentStyle={tooltipStyle} formatter={(value) => (value == null ? '—' : formatInr(Number(value)))} />
           <Line type="monotone" dataKey="actual" name="Actual" stroke="#B6563B" strokeWidth={1.75} dot={false} connectNulls={false} />
           <Line type="monotone" dataKey="projected" name="Projected" stroke="#f6b39a" strokeWidth={1.75} strokeDasharray="4 4" dot={false} connectNulls />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
+export function ForecastCompareChart({
+  data,
+}: {
+  data: { label: string; actual: number; weekday: number; line: number }[]
+}) {
+  return (
+    <div className="h-64">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="#eceff3" />
+          <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={16} />
+          <YAxis tick={axisTick} axisLine={false} tickLine={false} width={64} tickFormatter={(value) => formatInr(Number(value))} />
+          <Tooltip contentStyle={tooltipStyle} formatter={(value) => formatInr(Number(value ?? 0))} />
+          <Legend wrapperStyle={{ fontSize: 12 }} />
+          <Line type="monotone" dataKey="actual" name="Actual" stroke="#7C3224" strokeWidth={2} dot={false} />
+          <Line type="monotone" dataKey="weekday" name="Weekday average" stroke="#B6563B" strokeWidth={1.75} strokeDasharray="5 4" dot={false} />
+          <Line type="monotone" dataKey="line" name="Straight line" stroke="#C57457" strokeWidth={1.75} strokeDasharray="2 4" dot={false} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
+export function ForwardChart({ data }: { data: { label: string; predicted: number }[] }) {
+  return (
+    <div className="h-48">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="#eceff3" />
+          <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
+          <YAxis tick={axisTick} axisLine={false} tickLine={false} width={64} tickFormatter={(value) => formatInr(Number(value))} />
+          <Tooltip contentStyle={tooltipStyle} formatter={(value) => formatInr(Number(value ?? 0))} />
+          <Line type="monotone" dataKey="predicted" name="Predicted" stroke="#7C3224" strokeWidth={2} dot={{ r: 3, fill: '#7C3224' }} />
         </LineChart>
       </ResponsiveContainer>
     </div>
