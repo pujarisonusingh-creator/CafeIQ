@@ -1,7 +1,7 @@
 import { ArrowUpRight } from 'lucide-react'
 import { BotanicalDecoration } from '@/components/brand/BotanicalDecoration.tsx'
 import { BrandIcon, categoryIcon } from '@/components/brand/marks.tsx'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ForecastCompareChart, ForwardChart, WeekBars } from '@/components/dashboard/Charts.tsx'
 import { OrderDialog, type OrderDetail } from '@/components/orders/OrderDialog.tsx'
@@ -11,6 +11,7 @@ import { statusLabel, useShift } from '@/contexts/ShiftContext.tsx'
 import { useStock } from '@/contexts/StockContext.tsx'
 import { useWorkspace } from '@/contexts/WorkspaceContext.tsx'
 import { cafe, type CafeOrder } from '@/data/cafeDataset.ts'
+import { buildPlan, daysInMonth, defaultOrdersPerDay, monthLabel, planRates } from '@/data/revenuePlan.ts'
 import { floorPlan } from '@/data/floor.ts'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle.ts'
 import { formatDay, formatDecimal, formatInr, formatNumber } from '@/lib/format.ts'
@@ -138,6 +139,16 @@ export function OverviewPage() {
 
 function PredictionPanel() {
   const model = cafe.forecast
+  const [year, setYear] = useState(2026)
+  const [month, setMonth] = useState(12)
+  const [days, setDays] = useState(daysInMonth(2026, 12))
+  const [ordersPerDay, setOrdersPerDay] = useState(defaultOrdersPerDay())
+  const [category, setCategory] = useState('All')
+  const [promotionPercent, setPromotionPercent] = useState(0)
+  const [marketingInr, setMarketingInr] = useState(0)
+  const [planningInr, setPlanningInr] = useState(0)
+  const plan = buildPlan({ year, month, days, ordersPerDay, category, promotionPercent, marketingInr, planningInr })
+  const chart = plan.days.map((row) => ({ label: row.label, predicted: row.revenue }))
   const holdout = model.holdoutChart.map((row) => ({
     label: formatDay(row.date),
     actual: row.actual,
@@ -179,6 +190,103 @@ function PredictionPanel() {
           ))}
         </ul>
       </div>
+      <div className="space-y-3 border-t border-line pt-4">
+        <div>
+          <h3 className="font-semibold">Plan revenue, profit, and loss</h3>
+          <p className="mt-1 text-sm text-muted">
+            Type a month, how many days, orders per day, and a menu category. Weekdays use the sample weekday ticket value ({formatInr(planRates.weekdayAov)}). Saturdays, Sundays, and Indian gazetted holidays use the weekend ticket value ({formatInr(planRates.weekendAov)}). The order file has no holiday column, so a holiday is priced like a weekend. A category keeps that category’s share of sample revenue. Promotion is a discount. Marketing and planning are costs you enter for the whole period.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Year">
+            <select className={fieldClass} value={year} onChange={(event) => setYear(Number(event.target.value))}>
+              <option value={2026}>2026</option>
+              <option value={2027}>2027</option>
+            </select>
+          </Field>
+          <Field label="Month">
+            <select className={fieldClass} value={month} onChange={(event) => {
+              const next = Number(event.target.value)
+              setMonth(next)
+              setDays((current) => Math.min(current, daysInMonth(year, next)))
+            }}>
+              {Array.from({ length: 12 }, (_, index) => (
+                <option key={index + 1} value={index + 1}>{monthLabel(index + 1)}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Days">
+            <input className={fieldClass} type="number" min={1} max={plan.monthDays} value={days} onChange={(event) => setDays(Number(event.target.value))} />
+          </Field>
+          <Field label="Orders per day">
+            <input className={fieldClass} type="number" min={0} value={ordersPerDay} onChange={(event) => setOrdersPerDay(Number(event.target.value))} />
+          </Field>
+          <Field label="Category">
+            <select className={fieldClass} value={category} onChange={(event) => setCategory(event.target.value)}>
+              <option value="All">All categories</option>
+              {planRates.categories.map((row) => <option key={row.name} value={row.name}>{row.name}</option>)}
+            </select>
+          </Field>
+          <Field label="Promotion discount %">
+            <input className={fieldClass} type="number" min={0} max={80} value={promotionPercent} onChange={(event) => setPromotionPercent(Number(event.target.value))} />
+          </Field>
+          <Field label="Marketing spend ₹">
+            <input className={fieldClass} type="number" min={0} value={marketingInr} onChange={(event) => setMarketingInr(Number(event.target.value))} />
+          </Field>
+          <Field label="Planning cost ₹">
+            <input className={fieldClass} type="number" min={0} value={planningInr} onChange={(event) => setPlanningInr(Number(event.target.value))} />
+          </Field>
+        </div>
+        <p className="text-sm text-muted">
+          {monthLabel(month)} {year}, first {plan.span} days: {plan.weekdayCount} weekdays, {plan.weekendCount} weekend days, {plan.holidayCount} gazetted holidays.
+          {plan.holidays.length > 0 ? ` Holidays: ${plan.holidays.join('; ')}.` : ''}
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Result label="Predicted revenue" value={formatInr(plan.revenue)} note="Before the promotion discount" />
+          <Result label="Promotion loss" value={formatInr(plan.promotionLoss)} note="Revenue given away as a discount" />
+          <Result label="After promotion" value={formatInr(plan.collected)} note="Revenue left to collect" />
+          <Result label="Ingredient profit" value={formatInr(plan.ingredientProfit)} note="Sample margin after the discount" />
+          <Result label="Marketing + planning" value={formatInr(plan.marketing + plan.planning)} note="Costs typed for this period" />
+          <Result
+            label={plan.net >= 0 ? 'Estimated profit' : 'Estimated loss'}
+            value={formatInr(Math.abs(plan.net))}
+            note="Ingredient profit minus marketing and planning"
+          />
+        </div>
+        <div>
+          <h3 className="text-sm font-medium">Predicted revenue by day</h3>
+          <ForwardChart data={chart} />
+        </div>
+        <ul className="max-h-52 space-y-1 overflow-y-auto">
+          {plan.days.map((row) => (
+            <li key={row.date} className="flex justify-between gap-3 rounded-lg bg-canvas px-3 py-2 text-sm">
+              <span>{row.label} · {row.holiday || row.kind}</span>
+              <span className="tabular-nums">{formatInr(row.revenue)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+const fieldClass = 'h-9 w-full rounded-md border border-line bg-cream px-3 text-sm text-ink'
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block text-xs text-muted">
+      {label}
+      <span className="mt-1 block">{children}</span>
+    </label>
+  )
+}
+
+function Result({ label, value, note }: { label: string; value: string; note: string }) {
+  return (
+    <div className="rounded-xl bg-canvas px-3 py-3">
+      <p className="text-xs text-muted">{label}</p>
+      <p className="mt-1 text-lg font-semibold tabular-nums">{value}</p>
+      <p className="mt-1 text-xs text-muted">{note}</p>
     </div>
   )
 }
